@@ -1,3 +1,5 @@
+import {setupKeyboard} from './keyboard'
+import {arm,sound} from './machine-audio'
 type State='ready'|'busy'|'done'|'error'
 const messages={
  name:['请填写你的名字。','Please enter your name.'],
@@ -25,6 +27,9 @@ export function setupMail(en:boolean){
   form.dataset.state=state;form.dataset.error=error
   const done=state==='done',busy=state==='busy'
   sheet.inert=busy||done
+  form.querySelectorAll<HTMLButtonElement>('[data-key]').forEach(key=>{
+   key.disabled=busy||done||(key.dataset.key==='Shift'&&find('[data-key=numbers]').getAttribute('aria-pressed')==='true')
+  })
   slip.setAttribute('aria-hidden',String(!done))
   send.disabled=busy;clear.disabled=busy;clear.hidden=done
   send.textContent=done?tr('再写一封','Write again'):endpoint?tr('发送','Send'):tr('试印','Test print')
@@ -38,6 +43,7 @@ export function setupMail(en:boolean){
  }
  // Keep the same physical form and request when switching languages.
  const host=form as HTMLFormElement & {paint:typeof render}
+ setupKeyboard(form,en)
  host.paint=render
  render(form.dataset.state as State,form.dataset.error as keyof typeof messages)
  clear.onclick=()=>{
@@ -48,16 +54,23 @@ export function setupMail(en:boolean){
  form.onsubmit=async e=>{
   e.preventDefault()
   if(form.dataset.state==='busy')return
+  arm()
   if(form.dataset.state==='done'){
+   sound('eject')
    if(endpoint)form.reset()
    render('ready');name.focus({preventScroll:true});return
   }
+  const check=document.createElement('input')
+  check.type='email'
+  check.value=email.value.trim()
   for(const field of [name,email,message]){
-   if(!field.value.trim()||!field.validity.valid){
+   if(!field.value.trim()||!field.validity.valid||(field===email&&!check.validity.valid)){
     render('error',field.name as keyof typeof messages);field.focus();return
    }
   }
+  email.value=check.value
   render('busy')
+  sound('feed')
   const rolled=wait(matchMedia('(prefers-reduced-motion: reduce)').matches?0:920)
   let error:keyof typeof messages|''=''
   if(endpoint){
@@ -74,6 +87,7 @@ export function setupMail(en:boolean){
   }
   await rolled
   find('.slip time').textContent=new Date().toLocaleString('sv-SE')
+  if(form.isConnected)sound(error?'eject':'receipt')
   host.paint(error?'error':'done',error)
  }
  form.inert=false
