@@ -1,0 +1,115 @@
+---
+import {ClientRouter} from 'astro:transitions'
+import {existsSync} from 'node:fs'
+import Icon from '../Icon.astro'
+import Player from '../Player.astro'
+import Contact from '../Contact.astro'
+import { asset,sections,posts,categories,pictures,tracks,books } from '../garden'
+import '../garden.css'
+import '../printer.css'
+export function getStaticPaths(){
+ return ['zh','en'].flatMap(lang=>[...Object.keys(sections), ...posts(lang).map(p=>'journal/'+p.slug)].map(route=>({
+  params:{page:lang+(route?'/'+route:'')},props:{lang,route}
+ })))
+}
+const {lang,route}=Astro.props
+const [section,slug]=route.split('/')
+const root=asset(lang+'/'),i=lang==='en'?1:0
+const tr=(zh:string,en:string)=>i?en:zh
+const entries=posts(lang)
+const post=entries.find(x=>x.slug===slug)
+const Content=post?.Content
+const home=!route
+const link=(r:string)=>root+r+(r?'/':'')
+const title=home?'Elysian Garden · Cosimo':(post?.title||sections[section][i])+' · Elysian Garden'
+const avatar=existsSync('public/avatar.webp')
+const alt=asset(tr('en','zh')+'/'+(route?route+'/':''))
+---
+<!DOCTYPE html>
+<html lang={tr('zh-CN','en')}>
+<head>
+  <meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>{title}</title>
+  <meta name="description" content={tr('Cosimo 的数字花园，收藏随笔、阅读笔记、音乐和旅途中的光影。','Essays, reading notes, music and glimpses of life on the road, gathered in Cosimo’s digital garden.')}/>
+  <meta name="color-scheme" content="light dark"/>
+  <link rel="icon" href={asset('sprig.svg')}/>
+  <link rel="alternate" hreflang={tr('en','zh-CN')} href={new URL(alt,Astro.site)}/>
+  <script is:inline>
+    try {document.documentElement.dataset.theme=localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')} catch{document.documentElement.dataset.theme=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}
+  </script>
+  <ClientRouter />
+</head>
+<body class:list={{home}} data-lang={lang}>
+  <header>
+    <div class="navwrap">
+      <a class="brand" href={root}><img class:list={{avatar}} width="32" height="35" alt="" src={asset(avatar?'avatar.webp':'sprig.svg')}/>Cosimo</a>
+      <nav id="nav" aria-label={tr('主导航','Main menu')}>
+        {Object.entries(sections).map(([r,label])=><a href={link(r)} aria-current={r===section?'page':undefined}>{label[i]}</a>)}
+      </nav>
+      <div class="tools">
+        <a id="lang" href={alt} aria-label={tr('Switch to English','切换至中文')}><span>中</span><span>/</span><span>EN</span></a>
+        <button id="theme" aria-label={tr('切换主题','Switch theme')}><span class="sun"><Icon name="sun" size={21}/></span><span class="moon"><Icon name="moon"/></span></button>
+        <button id="menu" aria-controls="nav" aria-expanded="false" aria-label={tr('菜单','Menu')}><Icon name="menu" size={23}/></button>
+      </div>
+    </div>
+  </header>
+  <audio id="audio" transition:persist="bach" preload="none" src={asset('bwv870.mp3')}></audio>
+  <main>
+    {home&&<section class="hero">
+      <div class="painting"><img src={asset('day.webp')} fetchpriority="high" alt=""/><img class="night" src={asset('night.webp')} alt=""/></div>
+      <div class="welcome">
+        <h1>Elysian <em>Garden</em></h1>
+        <p>{tr('你好，我是 Cosimo。欢迎来到我的数字花园。','I’m Cosimo. Welcome to my digital garden.')}</p>
+        <Player i={i} root={root}/>
+      </div>
+    </section>}
+    {(home||route==='journal')&&<section class:list={['wrap',home?'recent':'inner']}>
+      {home?<div class="heading"><h2>{tr('最近更新','Latest entries')}</h2><a class="more" href={link('journal')}>{tr('查看全部','All entries')} <Icon name="arrow" size={17}/></a></div>:
+      <><h1>{sections.journal[i]}</h1>
+      <div class="filters"><div><button data-filter="" aria-pressed="true">{tr('全部','All')}</button>{Object.entries(categories).map(([key,v])=><button data-filter={key} aria-pressed="false">{v[i]}</button>)}</div>
+      <label><Icon name="search" size={17}/><input type="search" aria-label={tr('搜索手记','Search journal')} placeholder={tr('搜索手记','Search entries')}/></label></div></>}
+      <div class="cards">{entries.slice(0,home?3:undefined).map(p=><a class="entry" data-kind={p.kind} data-anchor={p.slug} href={link('journal/'+p.slug)}>
+        <div class="photo"><img width="762" height="506" src={asset(p.image+'.webp')} alt=""/></div>
+        <div class="meta">{categories[p.kind][i]}<span>·</span><time datetime={p.date}>{p.date.replaceAll('-','.')}</time></div>
+        <h3>{p.title}</h3>
+      </a>)}</div>
+      <p hidden id="no-results">{tr('没有找到相符的手记，试试其他关键词。','No matches. Try a different search or category.')}</p>
+    </section>}
+    {post&&<article class="reading inner wrap">
+      <a class="more" href={link('journal')}><Icon name="back" size={17}/>{sections.journal[i]}</a>
+      <h1>{post.title}</h1><div class="meta">{categories[post.kind][i]} · {post.date} {post.sample&&tr(' · 示例文章',' · Sample entry')}</div>
+      <img class="cover" src={asset(post.image+'.webp')} alt=""/>
+      <div class="prose"><Content/></div>
+      {entries.filter(p=>p.slug===post.related).map(p=><a class="related" href={link('journal/'+p.slug)}><small>{tr('关联手记','Related entry')}</small>{p.title} <Icon name="arrow"/></a>)}
+    </article>}
+    {route==='gallery'&&<section class="wrap inner">
+      <h1>{sections.gallery[i]}</h1><p class="muted">{tr('旅行与日常光影 · AI 生成的示例影像','Travel and everyday light · AI-generated sample images')}</p>
+      <div class="grid">{pictures.map(([id,...names],j)=><button class="tile" data-photo={j} data-anchor={id}><div class="photo"><img alt={names[i]} src={asset(id+'.webp')}/></div>{names[i]}</button>)}</div>
+      <dialog id="viewer" aria-label={tr('查看大图','Image viewer')}><button class="close" aria-label={tr('关闭','Close')}><Icon name="close"/></button><img alt=""/><div><button class="previous" aria-label={tr('上一张','Previous image')}><Icon name="back"/></button><span></span><button class="next" aria-label={tr('下一张','Next image')}><Icon name="arrow"/></button></div></dialog>
+    </section>}
+    {(home||route==='books')&&<section class:list={['wrap',home?'shelf':'inner']}>
+      {home?<div class="heading"><h2>{tr('书架一角','From the shelf')}</h2><a class="more" href={link('books')}>{tr('浏览书架','All books')}<Icon name="arrow" size={17}/></a></div>:<h1>{sections.books[i]}</h1>}
+      <div class="books">{books.map(b=><a data-anchor={b.slug} href={home?link('books')+'#'+b.slug:link('journal/'+b.slug)} id={b.slug}>
+        <div class="volume" style={{backgroundColor:b.color}}><small>{b.author[i]}</small><strong>{b.title[i]}</strong><img alt="" width="40" src={asset('sprig.svg')}/><small>{b.year}</small></div>
+        {!home&&<div><h3>{b.title[i]}</h3><p>{b.note[i]}</p><span class="more">{tr('关联手记','Related entry')}<Icon name="arrow" size={16}/></span></div>}
+      </a>)}</div>
+    </section>}
+    {route==='music'&&<section class="inner wrap music">
+      <h1>{tr('音乐室','Music room')}</h1>
+      <div class="album"><span class="vinyl"></span><div><small>JOHANN SEBASTIAN BACH</small><h2>{tr('平均律键盘曲集','The Well-Tempered Clavier')}</h2><Player i={i} root={root}/></div></div>
+      <div class="progress"><time>0:00</time><input aria-label={tr('播放进度','Seek')} type="range" min="0" max="1000" value="0"/><time>2:06</time></div>
+      {tracks.map((track,k)=><button data-track={k}><small>0{k+1}</small><span>{track.title[i]}</span><span>BWV {track.id}</span><time>{track.time}</time><span class="play"><Icon name="play" size={18}/></span><span class="pause"><Icon name="pause" size={18}/></span></button>)}
+      <p class="muted">{tr('依据 1866 年版公版乐谱合成 · 乐谱来源','Synthesized from the public-domain 1866 edition · Scores via')} Mutopia
+      {tracks.map(t=><a href={'https://www.mutopiaproject.org/cgibin/piece-info.cgi?id='+t.source}> BWV {t.id}</a>)}</p>
+    </section>}
+    {route==='about'&&<section class="wrap inner about"><img class:list={{avatar}} width="100" height="100" src={asset(avatar?'avatar.webp':'sprig.svg')} alt="Cosimo"/>
+      <h1>{tr('你好，我是 Cosimo。','Hello, I’m Cosimo.')}</h1><p>{tr('我把这里叫作 Elysian Garden。一座可以慢慢生长的花园，留给书页边的想法、路上遇见的光和反复听的曲子。','Elysian Garden is a place to let things grow. I keep thoughts from the margins of books here, along with glimpses of light on the road and music I return to.')}</p>
+      <a class="more" href={link('contact')}><Icon name="mail"/>{tr('给我写信','Write to me')}</a>
+    </section>}
+    {route==='contact'&&<Contact i={i}/>}
+    {route!=='music'&&<aside class="floating" hidden><Player i={i} root={root}/></aside>}
+  </main>
+  <footer class="wrap"><span>© {new Date().getFullYear()} Cosimo</span><a href={link('contact')}><Icon name="mail" size={17}/>{tr('联系我','Contact')}</a></footer>
+  <script src="../app.ts"></script>
+</body>
+</html>

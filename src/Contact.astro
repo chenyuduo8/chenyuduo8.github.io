@@ -1,0 +1,30 @@
+---
+import Icon from './Icon.astro'
+const {i}=Astro.props
+const key=import.meta.env.PUBLIC_FORMSPREE_ID?.trim()
+const endpoint=key && /^[a-z0-9]{6,32}$/i.test(key)?'https://formspree.io/f/'+key:''
+---
+<section class="mail">
+  <h1>{i?'Write to Cosimo':'给 Cosimo 写封信'}</h1>
+  <p>{endpoint?(i?'Your letter will be forwarded by Formspree.':'来信将通过 Formspree 转交。'):(i?'Test print only. Your message stays on this device.':'当前仅供试印，信件不会发送或上传。')}</p>
+  <form id="machine" novalidate data-endpoint={endpoint} data-state="ready" transition:persist="letter">
+    <div class="tray">
+      <div class="sheet">
+        <div class="stationery">Elysian Garden <Icon name="mail" size={22}/></div>
+        <label><span data-field="name"></span><input name="name" required autocomplete="name" maxlength="80"/></label>
+        <label><span data-field="email"></span><input name="email" required type="email" autocomplete="email" maxlength="254"/></label>
+        <textarea required name="message" maxlength="4000" rows="5"></textarea>
+        <output id="error" role="alert"></output>
+      </div>
+      <div class="slip" aria-live="polite">
+        <b>COSIMO MAIL</b><Icon name="check" size={30}/><strong></strong><p></p><time></time>
+      </div>
+    </div>
+    <div class="housing">
+      <div class="slot"></div>
+      <div class="panel"><div class="plate">COSIMO <small>MAIL SYSTEM &nbsp; 01</small></div><div class="status" role="status"><i></i><span></span></div></div>
+      <div class="panel"><div class="vents"></div><button class="clear" type="button"></button><button class="send" type="submit"></button></div>
+    </div>
+  </form>
+  <noscript>{i?'Enable JavaScript to write a letter.':'请启用 JavaScript 后写信。'}</noscript>
+</section>

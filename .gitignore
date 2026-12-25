@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.astro/
+.env*
+!.env.example
+.preview/
+test-results/
+playwright-report/
+scores/*.ly
+.DS_Store

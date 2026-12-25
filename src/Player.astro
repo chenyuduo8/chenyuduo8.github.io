@@ -1,0 +1,15 @@
+---
+import Icon from './Icon.astro'
+import { tracks,asset } from './garden'
+const {i,root}=Astro.props
+---
+<div class="player">
+  <a class="song" href={root+'music/'} aria-label={i?'Open the music room':'进入音乐室'}>
+    <span class="vinyl"></span>
+    <span><strong data-title>{tracks[0].title[i]}</strong><small>J. S. Bach <span>·</span> <span data-number>BWV 870</span></small></span>
+  </a>
+  <button data-action="prev" aria-label={i?'Previous track':'上一曲'}><Icon name="prev" size={19}/></button>
+  <button data-action="toggle" aria-label={i?'Play':'播放'}><span class="play"><Icon name="play" size={23}/></span><span class="pause"><Icon name="pause" size={23}/></span></button>
+  <button data-action="next" aria-label={i?'Next track':'下一曲'}><Icon name="next" size={19}/></button>
+  <span role="alert" class="audio-error"></span>
+</div>

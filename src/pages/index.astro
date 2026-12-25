@@ -1,0 +1,17 @@
+---
+const base=import.meta.env.BASE_URL.replace(/\/$/,'')
+---
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Elysian Garden · Cosimo</title>
+<style is:global>html{color-scheme:light dark}body{margin:10vh auto;text-align:center}</style>
+<script is:inline define:vars={{base}}>
+let lang=navigator.language.toLowerCase().startsWith('zh')?'zh':'en'
+try {
+  const saved=localStorage.getItem('lang')
+  if(['en','zh'].includes(saved)) lang=saved
+  document.documentElement.style.colorScheme=localStorage.getItem('theme') || 'light dark'
+} catch {}
+location.replace(base+'/'+lang+'/'+location.search+location.hash)
+</script>
+</head><body><noscript><a href={base+'/zh/'}>中文</a> · <a href={base+'/en/'}>English</a></noscript></body></html>
