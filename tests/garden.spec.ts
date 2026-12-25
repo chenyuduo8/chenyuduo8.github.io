@@ -24,6 +24,11 @@ test('entry preferences, audio continuity, track selection and pause',async({pag
  await expect(p.locator('html')).toHaveAttribute('data-theme','light')
 })
 test('letter validation, language, local test receipt, re-edit',async({page:p})=>{
+ await p.route('https://formspree.io/**',route=>route.abort())
+ await p.route('**/zh/contact/',async route=>{
+  const response=await route.fetch()
+  await route.fulfill({response,body:(await response.text()).replace(/data-endpoint="[^"]*"/,'data-endpoint=""')})
+ })
  await p.goto('/zh/contact/')
  let posts=0;p.on('request',r=>{if(r.method()==='POST')posts++})
  await p.click('.send')
@@ -47,7 +52,13 @@ test('mocked service failure, retry, acceptance',async({page:p})=>{
   const response=await route.fetch()
   await route.fulfill({response,body:(await response.text()).replace(/data-endpoint(?:="[^"]*")?/,'data-endpoint="https://formspree.io/f/TESTONLY"')})
  })
- await p.route('https://formspree.io/**',route=>route.fulfill({status:++count===1?429:200,json:{ok:count>1},headers:{'access-control-allow-origin':'*'}}))
+ await p.route('https://formspree.io/**',route=>{
+  const request=route.request()
+  expect(request.url()).toBe('https://formspree.io/f/TESTONLY')
+  expect(request.method()).toBe('POST')
+  expect(request.postData()).toContain('Sample')
+  return route.fulfill({status:++count===1?429:200,json:{ok:count>1},headers:{'access-control-allow-origin':'*'}})
+ })
  await p.goto('/zh/contact/')
  await p.fill('[name=name]','Test')
  await p.fill('[name=email]','example@example.com')
@@ -57,6 +68,8 @@ test('mocked service failure, retry, acceptance',async({page:p})=>{
  await expect(p.locator('textarea')).toHaveValue('Sample')
  await p.click('.send')
  await expect(p.locator('.slip')).toContainText('信件已提交')
+ await p.click('.send')
+ await expect(p.locator('textarea')).toHaveValue('')
  expect(count).toBe(2)
 })
 test('filter, image viewer and mobile nav',async({page:p})=>{

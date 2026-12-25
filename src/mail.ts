@@ -66,11 +66,15 @@ export function setupMail(en:boolean){
    try{
     const r=await fetch(endpoint,{method:'POST',body:new FormData(form),headers:{Accept:'application/json'},signal:ctrl.signal})
     if(!r.ok)error=r.status===429?'limit':r.status===422?'invalid':'network'
-    else {const response=await r.json();if(!response.ok)error='network'}
+    else {
+     const response=await r.json()
+     if(response.ok===false||response.error||response.errors?.length||!(response.ok||response.next))error='network'
+    }
    }catch{error='network'}finally{clearTimeout(timeout)}
   }
   await rolled
   find('.slip time').textContent=new Date().toLocaleString('sv-SE')
   host.paint(error?'error':'done',error)
  }
+ form.inert=false
 }

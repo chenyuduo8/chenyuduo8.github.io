@@ -7,7 +7,7 @@ const endpoint=key && /^[a-z0-9]{6,32}$/i.test(key)?'https://formspree.io/f/'+ke
 <section class="mail">
   <h1>{i?'Write to Cosimo':'给 Cosimo 写封信'}</h1>
   <p>{endpoint?(i?'Your letter will be forwarded by Formspree.':'来信将通过 Formspree 转交。'):(i?'Test print only. Your message stays on this device.':'当前仅供试印，信件不会发送或上传。')}</p>
-  <form id="machine" novalidate data-endpoint={endpoint} data-state="ready" transition:persist="letter">
+  <form id="machine" inert method="post" novalidate data-endpoint={endpoint} data-state="ready" transition:persist="letter">
     <div class="tray">
       <div class="sheet">
         <div class="stationery">Elysian Garden <Icon name="mail" size={22}/></div>
@@ -23,7 +23,7 @@ const endpoint=key && /^[a-z0-9]{6,32}$/i.test(key)?'https://formspree.io/f/'+ke
     <div class="housing">
       <div class="slot"></div>
       <div class="panel"><div class="plate">COSIMO <small>MAIL SYSTEM &nbsp; 01</small></div><div class="status" role="status"><i></i><span></span></div></div>
-      <div class="panel"><div class="vents"></div><button class="clear" type="button"></button><button class="send" type="submit"></button></div>
+      <div class="panel"><div class="vents"></div><button class="clear" type="button" disabled>{i?'Clear':'清空'}</button><button class="send" type="submit" disabled>{endpoint?(i?'Send':'发送'):(i?'Test print':'试印')}</button></div>
     </div>
   </form>
   <noscript>{i?'Enable JavaScript to write a letter.':'请启用 JavaScript 后写信。'}</noscript>
