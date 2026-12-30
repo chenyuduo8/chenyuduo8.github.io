@@ -1,0 +1,55 @@
+---
+import Icon from './Icon.astro'
+import {asset,books,pictures,site,profile} from './garden'
+const {entries,i,root}=Astro.props
+const link=(path:string)=>root+path+'/'
+const tr=(zh:string,en:string)=>i?en:zh
+const prefs=site as typeof site & {featured?:string,reading?:string}
+const featured=entries.find(p=>p.slug===prefs.featured)||entries[0]
+const latest=entries.filter(p=>p!==featured).slice(0,5)
+const reading=books.find(b=>b.slug===prefs.reading)||books[0]
+const edition=pictures.filter(p=>p.id!==featured?.image).concat(pictures.filter(p=>p.id===featured?.image)).slice(0,3)
+let number=0
+const next=()=>String(++number).padStart(2,'0')
+---
+<div class="edition wrap">
+  {featured&&<section class="lead" data-anchor={featured.slug}>
+    <h2 class="section-title"><i>{next()}</i>{tr('精选手记','Featured writing')}</h2>
+    <a class="feature" href={link('journal/'+featured.slug)}>
+      {featured.image&&<img src={asset(featured.image+'.webp')} alt="" width="760" height="490" decoding="async"/>}
+      <div>
+        <time datetime={featured.date}>{featured.date.replaceAll('-',' · ')}</time>
+        <h3>{featured.title}</h3>
+        <p>{featured.excerpt}</p>
+        <span class="more">{tr('阅读全文','Read the story')}<Icon name="arrow" size={18}/></span>
+      </div>
+    </a>
+  </section>}
+  {latest.length>0&&<section class="dispatches">
+    <div class="section-row"><h2 class="section-title"><i>{next()}</i>{tr('最近书写','Recent writing')}</h2>
+      <a class="more" href={link('journal')}>{tr('全部手记','All entries')}<Icon name="arrow" size={16}/></a></div>
+    {latest.map(p=><a class="dispatch" data-anchor={p.slug} href={link('journal/'+p.slug)}>
+      <h3>{p.title}</h3><time datetime={p.date}>{p.date.replaceAll('-','.')}</time>
+    </a>)}
+  </section>}
+  {edition.length>0&&<section data-anchor="photos">
+    <div class="section-row"><h2 class="section-title"><i>{next()}</i>{tr('光影收藏','Photographs')}</h2>
+      <a class="more" href={link('gallery')}>{tr('进入影集','All photographs')}<Icon name="arrow" size={16}/></a></div>
+    <div class="contact-sheet">{edition.map(p=><a href={link('gallery')+'#'+p.id}>
+      <img src={asset(p.id+'.webp')} alt={p.name[i]} loading="lazy" decoding="async"/>
+    </a>)}</div>
+  </section>}
+  {reading&&<section data-anchor="reading">
+    <div class="section-row"><h2 class="section-title"><i>{next()}</i>{tr('正在阅读','On my desk')}</h2>
+      <a class="more" href={link('books')}>{tr('浏览书架','All books')}<Icon name="arrow" size={16}/></a></div>
+    <a class="desk books" href={entries.some(p=>p.slug===reading.slug)?link('journal/'+reading.slug):link('books')}>
+      <div class="volume" style={{backgroundColor:reading.color}}><small>{reading.author[i]}</small><strong>{reading.title[i]}</strong><img alt="" width="40" src={asset('sprig.svg')}/><small>{reading.year}</small></div>
+      <div><p>{reading.note[i]}</p><span>{reading.title[i]} · {reading.author[i]}</span></div>
+    </a>
+  </section>}
+  <section class="invitation" data-anchor="letter">
+    <img src={asset('sprig.svg')} alt="" width="28" loading="lazy"/>
+    <p>{site.footer[i]}</p>
+    <a class="more" href={link('contact')}>{profile.letter[i]}<Icon name="arrow" size={18}/></a>
+  </section>
+</div>

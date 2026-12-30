@@ -40,6 +40,10 @@ export function setupMail(en:boolean){
   find('#error').textContent=error?messages[error][+en]:''
   find('.slip strong').textContent=done?(endpoint?tr('信件已提交','Message accepted'):tr('试印回执','Test receipt')):''
   find('.slip p').textContent=done?(endpoint?tr('谢谢你的来信。','Thank you for writing.'):tr('未发送任何邮件','No email sent')):''
+  const date=find<HTMLTimeElement>('.slip time')
+  date.dateTime=done?slip.dataset.issued!:''
+  date.textContent=done?new Date(date.dateTime).toLocaleString(en?'en-GB':'zh-CN',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}):''
+  find('.receipt-no').textContent=done?tr('编号 ','No. ')+slip.dataset.receiptNumber:''
  }
  // Keep the same physical form and request when switching languages.
  const host=form as HTMLFormElement & {paint:typeof render}
@@ -86,7 +90,12 @@ export function setupMail(en:boolean){
    }catch{error='network'}finally{clearTimeout(timeout)}
   }
   await rolled
-  find('.slip time').textContent=new Date().toLocaleString('sv-SE')
+  if(!error){
+   // A local souvenir number, unrelated to the visitor's identity or provider.
+   slip.dataset.issued=new Date().toISOString()
+   const serial=crypto.getRandomValues(new Uint32Array(1))[0].toString(36).toUpperCase().padStart(7,'0')
+   slip.dataset.receiptNumber=(endpoint?'EG-':'TEST-')+serial
+  }
   if(form.isConnected)sound(error?'eject':'receipt')
   host.paint(error?'error':'done',error)
  }

@@ -1,0 +1,51 @@
+/* Shared by published articles and Garden Studio's live proof. */
+.reading{
+  --text-face:"EB Garamond Variable",Georgia,"Songti SC","STSong","Noto Serif SC Variable","SimSun",serif;
+  max-width:840px;overflow-wrap:anywhere
+}
+.reading .article-head{text-align:center;max-width:740px;margin:0 auto 32px}
+.reading .meta{display:flex;gap:12px;justify-content:center;align-items:center;flex-wrap:wrap;margin:0 0 16px;color:var(--sub);font:13px/1.6 var(--sans)}
+.reading .article-head h1{font:580 clamp(44px,3.75vw,52px)/1.35 var(--text-face);letter-spacing:.015em;text-wrap:balance;margin:0}
+.reading .article-head h1:lang(en){line-height:1.12;letter-spacing:-.025em;font-weight:500}
+.reading .cover-wrap{margin:0 auto 38px;border-radius:6px;overflow:hidden;box-shadow:none}
+.reading .cover{display:block;width:100%;aspect-ratio:1.96;max-height:430px;object-fit:cover}
+.reading .prose,.reading .signature{width:100%;max-width:680px;margin-inline:auto}
+.reading .prose{font:400 18px/1.98 var(--text-face);letter-spacing:.023em;text-align:left}
+.reading .prose:lang(en){font-size:20px;line-height:1.74;letter-spacing:0}
+.reading .prose p{margin:1.42em 0}
+.reading .prose :is(h2,h3,h4){margin:1.9em 0 .6em;font:620 1.43em/1.5 var(--text-face);letter-spacing:.01em}
+.reading .prose :is(h3,h4){font-size:1.17em}
+.reading .prose blockquote{margin:1.8em 0;padding:0 0 0 1.2em;border-left:2px solid var(--accent);color:var(--sub);font-style:normal}
+.reading .prose :is(ul,ol){padding-left:1.45em;margin:1.4em 0}
+.reading .prose li{margin:.4em 0}
+.reading .prose img{display:block;max-width:100%;height:auto;border-radius:5px;margin:1.8em auto}
+.reading .prose a{color:var(--accent);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.reading .prose code{font:.84em ui-monospace,SFMono-Regular,Consolas,monospace;background:var(--soft);padding:.15em .42em;border-radius:3px}
+.reading .prose pre{overflow:auto}
+.reading .prose hr{border:0;border-top:1px solid var(--line);margin:2.4em auto;width:36%}
+.reading .prose>:first-child{margin-top:0}
+.reading .signature{display:flex;align-items:center;justify-content:space-between;margin-top:48px;color:var(--sub);font-size:14px}
+.signature em{font:italic 26px var(--text-face);color:var(--ink)}
+.reading[data-format=note]{max-width:640px}
+.reading[data-format=note] .article-head{text-align:left;margin:18px 0 36px}
+.reading[data-format=note] .meta{justify-content:flex-start}
+.reading[data-format=note] .article-head:after{content:'';display:block;width:44px;border-top:1px solid var(--accent);margin-top:30px}
+.reading[data-format=reading] .article-head{margin-bottom:20px}
+.reading .book-credit{color:var(--sub);font-size:14px;text-align:center;letter-spacing:.04em;margin:0 0 32px}
+.reading[data-format=reading] .cover-wrap{max-width:680px}
+.reading[data-format=reading] .cover{aspect-ratio:2.65}
+.reading[data-format=reading] .prose blockquote{border:0;padding:1.25em 5%;background:var(--soft);color:var(--ink)}
+.reading[data-format=photo]{max-width:1100px}
+.reading[data-format=photo] .cover{aspect-ratio:auto;max-height:none;height:auto}
+.reading[data-format=photo] .prose{max-width:none}
+.reading[data-format=photo] .prose>:not(:has(>img:only-child)){max-width:640px;margin-inline:auto}
+.reading[data-format=photo] .prose img{width:auto;max-height:92vh;object-fit:contain;margin-block:2em}
+@media(max-width:760px){
+  .reading .article-head h1{font-size:clamp(30px,7vw,34px)}
+  .reading .prose{font-size:18px;line-height:1.94}
+  .reading .prose:lang(en){font-size:19px}
+  .reading .cover-wrap{margin-bottom:28px}
+  .reading .cover{aspect-ratio:1.6}
+  .reading .article-head{margin-bottom:24px}
+  .reading .meta{font-size:12px;gap:8px}
+}

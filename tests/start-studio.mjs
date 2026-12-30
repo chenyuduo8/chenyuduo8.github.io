@@ -16,7 +16,8 @@ git('add', '-A')
 git('commit', '-qm', 'sandbox')
 
 process.env.STUDIO_ROOT = root
-process.env.STUDIO_PORT = process.env.STUDIO_PORT || '4310'
+process.env.STUDIO_PORT = '4312'
+process.env.STUDIO_COMMIT = '1'
 process.env.STUDIO_PUSH = '0'
 delete process.env.STUDIO_PASSWORD
 

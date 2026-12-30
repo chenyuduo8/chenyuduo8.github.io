@@ -8,13 +8,16 @@ import crypto from 'node:crypto'
 import {fileURLToPath} from 'node:url'
 import {execFile} from 'node:child_process'
 import sharp from 'sharp'
+import {writeBackground} from './backgrounds.mjs'
+import {review} from './review.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const UI_DIR = path.join(HERE, 'public')
 const ROOT = path.resolve(process.env.STUDIO_ROOT || process.cwd())
 const PORT = Number(process.env.STUDIO_PORT || 4310)
 const HOST = process.env.STUDIO_HOST || '127.0.0.1'
-const PUSH = process.env.STUDIO_PUSH !== '0'
+const COMMIT = process.env.STUDIO_COMMIT !== '0'
+const PUSH = COMMIT && process.env.STUDIO_PUSH !== '0'
 const PASSWORD = process.env.STUDIO_PASSWORD || ''
 
 const POSTS = path.join(ROOT, 'src', 'posts')
@@ -24,7 +27,10 @@ const STATE = path.join(ROOT, '.studio')
 const DRAFTS = path.join(STATE, 'drafts')
 
 const KINDS = ['essay', 'reading', 'travel', 'ideas', 'life']
-const DATA_FILES = ['books', 'pictures', 'profile', 'site', 'music']
+const FORMATS=['essay','note','reading','photo']
+const formatOf=p=>FORMATS.includes(p.format)?p.format:p.kind==='reading'?'reading':'essay'
+const DATA_FILES = ['books', 'pictures', 'profile', 'site', 'music', 'backgrounds']
+const BACKGROUNDS = path.join(PUBLIC, 'backgrounds')
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 const MIME = {'.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.mp3': 'audio/mpeg', '.ico': 'image/x-icon', '.woff2': 'font/woff2'}
@@ -56,7 +62,8 @@ function stringifyFrontmatter(meta, body) {
   lines.push(`title: ${quote(meta.title)}`)
   lines.push(`date: ${quote(meta.date)}`)
   lines.push(`kind: ${meta.kind}`)
-  lines.push(`image: ${meta.image}`)
+  lines.push('format: '+formatOf(meta))
+  if(meta.image)lines.push(`image: ${meta.image}`)
   if (meta.related) lines.push(`related: ${meta.related}`)
   if (meta.sample) lines.push('sample: true')
   lines.push('---', '', String(body ?? '').replace(/\r\n/g, '\n').trim(), '')
@@ -76,6 +83,7 @@ async function isRepo() {
   return r.ok && r.out === 'true'
 }
 async function commitFiles(files, message) {
+  if (!COMMIT) return {committed:false, pushed:false, message:'预览模式，已保存到本地文件。'}
   if (!(await isRepo())) return {committed: false, pushed: false, message: '不是 Git 仓库，文件已保存。'}
   const rel = files.map(f => path.relative(ROOT, f).replaceAll('\\', '/'))
   const add = await git(['add', '-A', '--', ...rel])
@@ -109,6 +117,7 @@ async function readPublished(slug) {
     out.body[lang] = body
     out.date = meta.date || out.date
     out.kind = meta.kind || out.kind
+    out.format = formatOf(meta)
     out.image = meta.image || out.image
     out.related = meta.related || out.related
     out.sample = meta.sample === true
@@ -146,7 +155,7 @@ function normalizeDraft(d) {
     slug: String(d.slug || ''), title: {zh: String(d.title?.zh || ''), en: String(d.title?.en || '')},
     body: {zh: String(d.body?.zh || ''), en: String(d.body?.en || '')},
     date: String(d.date || new Date().toISOString().slice(0, 10)), kind: KINDS.includes(d.kind) ? d.kind : 'essay',
-    image: String(d.image || ''), related: String(d.related || ''), sample: !!d.sample,
+    format:formatOf(d), image: String(d.image || ''), related: String(d.related || ''), sample: !!d.sample,
     createdAt: d.createdAt || now(), updatedAt: d.updatedAt || now()
   }
 }
@@ -155,7 +164,7 @@ async function readPost(id) {
   if (id.startsWith('d:')) { const d = await readJson(draftPath(id.slice(2)), null); return d ? normalizeDraft(d) : null }
   return null
 }
-const summary = p => ({id: p.id, status: p.status, slug: p.slug, title: p.title, date: p.date, kind: p.kind, image: p.image, related: p.related, sample: p.sample, updatedAt: p.updatedAt, createdAt: p.createdAt, words: {zh: countWords(p.body.zh), en: countWords(p.body.en)}})
+const summary = p => ({id: p.id, status: p.status, slug: p.slug, title: p.title, date: p.date, kind: p.kind, format:formatOf(p), image: p.image, related: p.related, sample: p.sample, updatedAt: p.updatedAt, createdAt: p.createdAt, words: {zh: countWords(p.body.zh), en: countWords(p.body.en)}})
 function countWords(text) {
   const s = String(text || '').replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/[#>*_`\-\[\]()]/g, ' ')
   const cjk = (s.match(/[\u3400-\u9fff]/g) || []).length
@@ -171,6 +180,7 @@ function cleanPostInput(input, base) {
     body: {zh: str(pick(input.body?.zh, base.body.zh)), en: str(pick(input.body?.en, base.body.en))},
     date: DATE.test(input.date || '') ? input.date : base.date,
     kind: KINDS.includes(input.kind) ? input.kind : base.kind,
+    format: FORMATS.includes(input.format)?input.format:formatOf(base),
     image: input.image === undefined ? base.image : (/^[a-z0-9][a-z0-9-]*$/i.test(input.image) ? input.image : ''),
     related: input.related === undefined ? base.related : (/^[a-z0-9-]+$/.test(input.related) ? input.related : ''),
     sample: input.sample === undefined ? base.sample : !!input.sample,
@@ -179,7 +189,7 @@ function cleanPostInput(input, base) {
 }
 async function writePublished(post) {
   for (const lang of ['zh', 'en']) {
-    const meta = {title: post.title[lang], date: post.date, kind: post.kind, image: post.image, related: post.related, sample: post.sample}
+    const meta = {title: post.title[lang], date: post.date, kind: post.kind, format:formatOf(post), image: post.image, related: post.related, sample: post.sample}
     await writeText(postPath(post.slug, lang), stringifyFrontmatter(meta, post.body[lang]))
   }
 }
@@ -230,7 +240,11 @@ async function processImage(buf, kind, query) {
   if (!['jpeg', 'png', 'webp', 'gif', 'avif', 'tiff', 'heif'].includes(meta.format)) throw Object.assign(new Error('不支持的图片格式'), {status: 400})
   const stamp = Date.now().toString(36)
   let file, name, pipe
-  if (kind === 'cover') {
+  if (kind === 'background') {
+    name = 'art-' + stamp + '-' + crypto.randomBytes(3).toString('hex')
+    await writeBackground(buf, BACKGROUNDS, name)
+    return {name, url: '/backgrounds/' + name + '.webp'}
+  } else if (kind === 'cover') {
     const slug = String(query.get('slug') || '')
     name = SLUG.test(slug) ? slug + '-cover' : 'cover-' + stamp
     file = path.join(PUBLIC, name + '.webp')
@@ -273,16 +287,23 @@ async function handleApi(req, res, url) {
   }
   if (!authed(req)) return json(res, 401, {error: '需要登录'})
 
+  if(resource==='review' && method==='POST'){
+    const draft = await readJsonBody(req)
+    const current=cleanPostInput(draft,{body:{zh:'',en:''},title:{zh:'',en:''},image:'',related:''})
+    current.slug=SLUG.test(draft.slug)?draft.slug:''
+    return json(res,200,await review(await listPublished(), ROOT, current))
+  }
   if (resource === 'overview' && method === 'GET') {
     const [pub, drafts] = await Promise.all([listPublished(), listDrafts()])
     const items = [...drafts.map(summary), ...pub.map(summary)].sort((x, y) => y.updatedAt.localeCompare(x.updatedAt))
-    return json(res, 200, {posts: items, repo: await isRepo(), push: PUSH, counts: {all: items.length, drafts: drafts.length, published: pub.length}})
+    const {issues}=await review(pub,ROOT)
+    return json(res, 200, {posts: items, issues, repo: await isRepo(), push: PUSH, counts: {all: items.length, drafts: drafts.length, published: pub.length}})
   }
 
   if (resource === 'posts' && !a && method === 'POST') {
     const body = await readJsonBody(req)
     const id = 'd:' + Date.now().toString(36) + crypto.randomBytes(3).toString('hex')
-    const draft = normalizeDraft({id, slug: '', title: {zh: '', en: ''}, body: {zh: '', en: ''}, date: DATE.test(body.date || '') ? body.date : new Date().toISOString().slice(0, 10), kind: KINDS.includes(body.kind) ? body.kind : 'essay', createdAt: now(), updatedAt: now()})
+    const draft = normalizeDraft({id, format:body.format, slug: '', title: {zh: '', en: ''}, body: {zh: '', en: ''}, date: DATE.test(body.date || '') ? body.date : new Date().toISOString().slice(0, 10), kind: KINDS.includes(body.kind) ? body.kind : 'essay', createdAt: now(), updatedAt: now()})
     await writeJson(draftPath(id.slice(2)), draft)
     return json(res, 201, {ok: true, post: draft})
   }
@@ -351,12 +372,31 @@ async function handleApi(req, res, url) {
     const name = a
     if (!DATA_FILES.includes(name)) return json(res, 404, {error: '未知的数据文件'})
     const value = await readJsonBody(req)
-    const okShape = (name === 'books' || name === 'pictures') ? Array.isArray(value) : (value && typeof value === 'object' && !Array.isArray(value))
+    const okShape = ['books', 'pictures', 'backgrounds'].includes(name) ? Array.isArray(value) : (value && typeof value === 'object' && !Array.isArray(value))
     if (!okShape) return json(res, 400, {error: '数据格式不正确'})
     if (name === 'music' && !Array.isArray(value.tracks)) return json(res, 400, {error: '曲目列表格式不正确'})
     const file = path.join(DATA, name + '.json')
+    const files = [file]
+    if (name === 'backgrounds') {
+      if (!value.length) return json(res, 400, {error: '首页至少需要一张背景图'})
+      const ids = new Set()
+      for (const art of value) {
+        if (!art || typeof art.id !== 'string' || !SLUG.test(art.id) || ids.has(art.id)
+          || !Array.isArray(art.name) || art.name.length !== 2 || !art.name.every(t => typeof t === 'string')
+          || ![art.x, art.y].every(n => Number.isFinite(n) && n >= 0 && n <= 100)) {
+          return json(res, 400, {error: '背景信息无效，请检查图片名称和取景位置'})
+        }
+        ids.add(art.id)
+        for (const suffix of ['.webp', '-small.webp','-1280.avif','-2160.avif']) {
+          const image = path.join(BACKGROUNDS, art.id + suffix)
+          if (!fs.existsSync(image)&&suffix.endsWith('.avif')) continue
+          if (!fs.existsSync(image)) return json(res, 400, {error: '背景文件不存在，请重新上传'})
+          files.push(image)
+        }
+      }
+    }
     await writeJson(file, value)
-    const gitResult = await commitFiles([file], `Update ${name}`)
+    const gitResult = await commitFiles(files, `Update ${name}`)
     return json(res, 200, {ok: true, savedAt: now(), git: gitResult})
   }
 
@@ -371,7 +411,7 @@ async function publishPost(res, id, options = {}) {
   else if (!SLUG.test(post.slug)) problems.push({field: 'slug', message: '短名只能包含小写字母、数字和连字符'})
   if (!DATE.test(post.date)) problems.push({field: 'date', message: '日期格式应为 YYYY-MM-DD'})
   if (!KINDS.includes(post.kind)) problems.push({field: 'kind', message: '分类无效'})
-  if (!post.image) problems.push({field: 'cover', message: '请先上传封面图片'})
+  if (!post.image && post.format!=='note') problems.push({field: 'cover', message: '请先上传封面图片'})
   for (const lang of ['zh', 'en']) {
     if (!post.title[lang].trim()) problems.push({field: lang + '.title', message: (lang === 'zh' ? '请填写中文标题' : 'Please add the English title')})
     if (!post.body[lang].trim()) problems.push({field: lang + '.body', message: (lang === 'zh' ? '请填写中文正文' : 'Please write the English body')})
@@ -397,6 +437,10 @@ const server = http.createServer(async (req, res) => {
   try {
     if (url.pathname.startsWith('/api/')) return await handleApi(req, res, url)
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); res.end(); return }
+    if(url.pathname==='/reading.css')return serveFile(res,path.join(HERE,'../src/reading.css'))
+    if(/^\/type\/(eb-garamond|noto-serif-sc)\/(index\.css|wght-italic\.css|files\/[a-z0-9-]+\.woff2)$/.test(url.pathname)){
+      return serveFile(res,path.join(HERE,'../node_modules/@fontsource-variable',url.pathname.slice(6)))
+    }
     if (url.pathname.startsWith('/media/')) {
       const rel = decodeURIComponent(url.pathname.slice('/media/'.length))
       const file = safeJoin(PUBLIC, rel)

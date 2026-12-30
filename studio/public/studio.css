@@ -242,6 +242,16 @@ input[type=color].input{padding:3px;width:52px;flex:none;cursor:pointer}
 .swatch-garden{background:linear-gradient(110deg,#fcf7eb 34%,#b9cfaa 35% 65%,#486040 66%)}
 .swatch-silver{background:linear-gradient(110deg,#9aa7b7,#fff 32%,#c8d1da 57%,#485c73 85%)}
 .swatch-christmas{background:linear-gradient(110deg,#175842 38%,#fcfaf4 39% 61%,#a02d3b 62%)}
+.art-editor h2{justify-content:space-between}
+.art-row{display:flex;flex-direction:column;gap:14px;padding-top:20px;margin-top:20px;border-top:1px solid var(--line)}
+.art-previews{display:grid;grid-template-columns:3.2fr 1fr;gap:10px}
+.art-previews div{aspect-ratio:2.56;overflow:hidden;border-radius:10px;background:var(--panel)}
+.art-previews div+div{aspect-ratio:.8}
+.art-previews img{display:block;width:100%;height:100%;object-fit:cover;object-position:var(--focus)}
+.art-previews[data-id=cypresses] img{transform:scale(1.082)}
+.art-previews[data-id=sunflowers] img{transform:scale(1.025)}
+.art-row input[type=range]{margin:4px 0;accent-color:var(--accent-fill);cursor:pointer}
+.art-row .danger{margin-left:auto}
 .track-num{width:30px;height:30px;border-radius:50%;background:var(--panel);display:grid;place-items:center;font-size:12px;font-weight:650;color:var(--sub);flex:none;margin-top:22px}
 .form-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
 
@@ -282,3 +292,23 @@ input[type=color].input{padding:3px;width:52px;flex:none;cursor:pointer}
   .brand-sub,.who span:last-child{display:none}
 }
 @media(prefers-reduced-motion:reduce){*,*::after,*::before{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+
+/* The proof stays next to the editable page, never replaces its contents. */
+.writing-layout{display:grid;grid-template-columns:minmax(0,1fr);flex:1;align-items:start}
+.ed-view.proof-open{max-width:1640px;padding-inline:clamp(16px,2.5vw,38px)}
+.proof-open .writing-layout{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:26px}
+#proofPane{background:var(--panel);padding:0 8px 8px;position:sticky;top:62px}
+.proof-tools{display:flex;align-items:center;justify-content:space-between;padding:8px;font-size:12px;color:var(--sub)}
+.proof-tools button{color:var(--accent-ink);padding:4px 8px;font-size:12px}
+#proof{display:block;background:var(--paper);width:100%;border:1px solid var(--line);height:clamp(440px,68vh,940px);margin:auto}
+#proofPane.compact #proof{max-width:390px}
+.issues{background:var(--warn-soft);color:var(--ink);font-size:13px;line-height:1.7;padding:10px 14px;border-radius:6px;margin:10px 0 16px;overflow-wrap:anywhere}
+.issues summary{color:var(--warn);cursor:pointer;font-weight:600}
+.issues ul{margin:6px 0;padding-left:20px}
+.issues code{font:12px var(--mono)}
+@media(max-width:980px){
+  .proof-open .writing-layout{grid-template-columns:minmax(0,1fr);gap:10px}
+  .proof-open .editor-body{min-height:24vh;max-height:35vh;overflow:auto;padding-bottom:16px}
+  #proof{height:45vh}
+  #proofPane{position:static}
+}

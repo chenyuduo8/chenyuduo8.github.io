@@ -1,6 +1,6 @@
-/* Garden uses the original colors in garden.css and printer.css. */
+/* The garden palette is defined in garden.css and printer.css. */
 :root[data-palette=silver]{
-  --bg:#f7f9fb;--ink:#202a37;--sub:#566476;--soft:#e8edf2;--line:#d8dfe6;
+  --bg:#f8f9fa;--ink:#222b36;--sub:#566271;--soft:#eceff2;--line:#dae0e5;
   --accent:#485c73;--accent-ink:#34485e;--accent-soft:#485c7317;--glass:#f7fafde8;--sky:#eef3f8;
   --elev:0 1px 2px #1623380a,0 14px 34px -16px #1623382b;
   --elev-soft:0 1px 2px #16233808,0 8px 22px -14px #1623381f;
@@ -14,13 +14,12 @@
   --elev-soft:0 1px 2px #0005,0 10px 26px -16px #0009;
   --metal:linear-gradient(115deg,#0c15233d,#e5f1ff28 26%,#0c152335 54%,#e5f1ff24 76%,#0c15233d);
 }
-[data-palette=silver] .painting{filter:saturate(.28)}
 [data-palette=silver] .welcome em{color:var(--accent)}
 [data-palette=silver] :is(.brand,.portrait) img:not(.avatar){filter:grayscale(1)}
 [data-palette=silver][data-theme=dark] :is(.brand,.portrait) img:not(.avatar){filter:grayscale(1) brightness(2.4)}
-:root[data-palette=silver] :is(.player,.album,.shelf .books,.housing){background-image:var(--metal)}
-[data-palette=silver] :is(.album,.shelf .books){background-color:var(--soft)}
-[data-palette=silver] :is(.button,.filters button[aria-pressed=true]){
+:root[data-palette=silver] :is(.player,.album,.housing){background-image:var(--metal)}
+[data-palette=silver] :is(.album){background-color:var(--soft)}
+[data-palette=silver] .button{
   background-image:linear-gradient(110deg,#0001,#fff2 34%,transparent 62%,#fff2);
 }
 [data-palette=silver] .vinyl:after{background:radial-gradient(#19212b 8%,#fff 9%,#93a4b8 13%,#c8d3de 58%,#f3f6fa 60%,#74879e 65%)}
@@ -37,7 +36,7 @@
 
 /* Pine for reading surfaces, cranberry for small highlights. */
 :root[data-palette=christmas]{
-  --bg:#fcfaf4;--ink:#14392f;--sub:#53685f;--soft:#edf2ea;--line:#d9e1d6;
+  --bg:#fcfaf4;--ink:#183b31;--sub:#52665e;--soft:#eef1ea;--line:#d9e1d6;
   --accent:#175842;--accent-ink:#124734;--accent-soft:#17584215;--glass:#fffdf4dc;--sky:#faf4e7;
   --berry:#a02d3b;--key-accent:#a02d3b;--key-edge:#681f27;
 }
@@ -46,8 +45,6 @@
   --accent:#a7d7b9;--accent-ink:#c4e7d0;--accent-soft:#95c9ac1c;--glass:#132e26e0;--sky:#071b18;
   --berry:#ff9d98;
 }
-[data-palette=christmas] .painting{filter:hue-rotate(20deg) saturate(.68)}
-[data-palette=christmas][data-theme=dark] .painting{filter:hue-rotate(-24deg) saturate(.78)}
 [data-palette=christmas] :is(.welcome em,.eyebrow,.player [data-action=toggle]){color:var(--berry)}
 [data-palette=christmas] nav a[aria-current]:after,
 [data-palette=christmas] :is(.read-progress i,.button){background-color:var(--berry)}

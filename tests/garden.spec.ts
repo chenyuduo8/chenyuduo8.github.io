@@ -42,6 +42,13 @@ test('letter validation, language, local test receipt, re-edit',async({page:p})=
  await p.click('.send')
  await expect(p.locator('#machine')).toHaveAttribute('data-state','done')
  await expect(p.locator('.slip')).toContainText('No email sent')
+ const serial=await p.locator('.receipt-no').textContent()
+ expect(serial).toMatch(/^No\. TEST-[0-9A-Z]{7}$/)
+ const issued=await p.locator('.slip time').getAttribute('datetime')
+ expect(Date.parse(issued!)).toBeGreaterThan(0)
+ await p.click('#lang')
+ await expect(p.locator('.receipt-no')).toHaveText(serial!.replace('No.','编号'))
+ await expect(p.locator('.slip time')).toHaveAttribute('datetime',issued!)
  await p.click('.send')
  await expect(p.locator('textarea')).toHaveValue('Hello there')
  expect(posts).toBe(0)
@@ -75,9 +82,11 @@ test('mocked service failure, retry, acceptance',async({page:p})=>{
 test('filter, image viewer and mobile nav',async({page:p})=>{
  await p.setViewportSize({width:390,height:800})
  await p.goto('/en/journal/')
- await p.click('[data-filter=travel]')
- await expect(p.locator('.entry:visible')).toHaveCount(1)
- await p.fill('[type=search]','other')
+ const category=await p.locator('.entry').first().getAttribute('data-kind')
+ const matching=p.locator(`.entry[data-kind="${category}"]`)
+ await p.click(`[data-filter="${category}"]`)
+ await expect(p.locator('.entry:visible')).toHaveCount(await matching.count())
+ await p.fill('[type=search]','__no_such_entry__')
  await expect(p.locator('#no-results')).toBeVisible()
  await p.click('#menu')
  await p.click('nav a[href$="/gallery/"]')
@@ -86,6 +95,30 @@ test('filter, image viewer and mobile nav',async({page:p})=>{
  await expect(p.locator('#viewer span')).toHaveText('A Tuscan breeze')
  await p.keyboard.press('Escape')
  await expect(p.locator('dialog')).toBeHidden()
+})
+test('home paintings wrap and persist across theme, language and reload',async({page:p})=>{
+ await p.goto('/zh/')
+ const items=JSON.parse((await p.locator('.painting').getAttribute('data-art'))!)
+ const shown=p.locator('.painting img').last()
+ await expect(shown).toHaveAttribute('data-id',items[0].id)
+ if(items.length===1){
+   await expect(p.locator('.art-controls')).toHaveCount(0)
+   return
+ }
+ await p.getByRole('button',{name:'上一幅画'}).click()
+ await expect(shown).toHaveAttribute('data-id',items.at(-1).id)
+ await p.keyboard.press('ArrowRight')
+ await expect(shown).toHaveAttribute('data-id',items[0].id)
+ await p.getByRole('button',{name:'下一幅画'}).click()
+ await expect(shown).toHaveAttribute('data-id',items[1].id)
+ await p.click('#theme')
+ await p.click('#lang')
+ await expect(p).toHaveURL(/en\/$/)
+ await expect(shown).toHaveAttribute('data-id',items[1].id)
+ await p.reload()
+ await expect(shown).toHaveAttribute('data-id',items[1].id)
+ await expect(p.getByRole('button',{name:'Previous painting'})).toBeVisible()
+ await expect(p.locator('.painting img')).toHaveCount(1)
 })
 test('preserve paragraph',async({page:p})=>{
  await p.setViewportSize({width:390,height:660})
@@ -96,6 +129,23 @@ test('preserve paragraph',async({page:p})=>{
  await p.mouse.click(box!.x+12,box!.y+18)
  await expect(p.locator('body')).toHaveAttribute('data-lang','en')
  await expect.poll(()=>anchor.evaluate(x=>Math.abs(x.getBoundingClientRect().top-80))).toBeLessThan(6)
+})
+test('home and book links lead to visible content and mobile painting is lightweight',async({browser})=>{
+ const p=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:3})
+ try{
+   await p.goto('http://127.0.0.1:4322/zh/')
+   await expect(p.locator('.feature h3')).toBeInViewport()
+   await expect(p.locator('.edition .volume')).toHaveCount(1)
+   await expect(p.locator('.edition .contact-sheet img')).toHaveCount(3)
+   expect(await p.locator('.painting img').evaluate((img:HTMLImageElement)=>img.currentSrc)).toContain('-1280.avif')
+   await p.locator('.contact-sheet a').first().click()
+   await expect(p.locator('#viewer')).toBeVisible()
+   await p.keyboard.press('Escape')
+   await p.goto('http://127.0.0.1:4322/zh/books/')
+   for(const url of await p.locator('.books a[href]').evaluateAll(links=>links.map(a=>(a as HTMLAnchorElement).href))){
+     expect((await p.request.get(url)).ok()).toBe(true)
+   }
+ }finally{await p.close()}
 })
 test('responsive pages',async({page:p})=>{
  const errors:string[]=[]

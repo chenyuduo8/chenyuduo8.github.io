@@ -1,4 +1,18 @@
-// Short mechanical transients synthesised on demand. The music player has a separate signal path.
+import {asset} from './music'
+
+// Six 200 ms strokes followed by the carriage, recorded by Nox_Sound (CC0).
+// https://freesound.org/people/Nox_Sound/sounds/550340/
+let strokes:AudioBuffer | undefined
+let loading=false, lastKey=-1
+export async function prepareSounds(){
+  if(loading||strokes||muted||typeof OfflineAudioContext==='undefined')return
+  loading=true
+  try {
+    const response=await fetch(asset('typewriter.wav'))
+    if(response.ok)strokes=await new OfflineAudioContext(1,1,44100).decodeAudioData(await response.arrayBuffer())
+  } catch { /* Synthesized key noise remains available offline. */ }
+  finally {loading=false}
+}
 type Cue = 'tap' | 'space' | 'erase' | 'return' | 'switch' | 'feed' | 'receipt' | 'eject'
 let context: AudioContext | undefined
 let output: GainNode
@@ -9,6 +23,7 @@ try { muted = localStorage.getItem('machine-muted') === '1' } catch {}
 export function isMuted(){ return muted }
 export function setMuted(value:boolean){
   muted=value
+  if(!muted)void prepareSounds()
   try { localStorage.setItem('machine-muted', value?'1':'0') } catch {}
   if(context) output.gain.setTargetAtTime(value ? 0 : .48, context.currentTime, .006)
 }
@@ -77,18 +92,29 @@ export function sound(cue:Cue){
     ping(duration-.04,155,.10,.085,80)
     return
   }
-  const heavy=cue==='switch'||cue==='space'||cue==='return'
-  // Key stop, metal typebar, then a lighter spring return.
-  grit(0,heavy?1050:1690,.032,.26)
-  ping(.001,heavy?173:251,.075,.16,105)
-  grit(.009,cue==='erase'?2110:3550,.028,.22)
-  ping(.009,heavy?568:862,.047,.063,490)
-  ping(.01,1510,.058,.034,1480)
-  grit(.051,2380,.028,.105)
-  ping(.054,420,.041,.053,218)
-  if(cue==='return'){
-    ping(.015,2170,.39,.048)
-    ping(.016,3225,.22,.024)
-    for(let n=0;n<6;n++)grit(.045+n*.018,1110,.045,.084)
+  if(strokes){
+    const buffer=strokes
+    function sample(offset:number,duration:number,rate:number,volume:number,delay=0){
+      const source=ctx.createBufferSource(), gain=ctx.createGain()
+      source.buffer=buffer
+      source.playbackRate.value=rate
+      gain.gain.value=volume
+      source.connect(gain).connect(output)
+      source.start(start+delay,offset,duration)
+    }
+    const key=cue==='tap'?(lastKey+1+Math.floor(Math.random()*5))%6:
+      cue==='space'?4:cue==='erase'?1:cue==='return'?3:0
+    lastKey=key
+    const rate=cue==='space'?.82:cue==='erase'?1.14:cue==='switch'?.9:1
+    sample(key*.2,.2,rate*pitch,(cue==='switch'?.44:.66)*(.94+Math.random()*.12))
+    if(cue==='return')sample(1.2,.63,1.05,.43,.032)
+  }else{
+    grit(0,3200,.043,.32)
+    ping(.002,525,.046,.085,285)
+    grit(.063,2260,.042,.14)
+  }
+  if(cue==='return'&&!strokes){
+    ping(.015,2170,.34,.025)
+    ping(.016,3225,.18,.01)
   }
 }

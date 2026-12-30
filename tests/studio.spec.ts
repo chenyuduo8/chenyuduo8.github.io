@@ -5,7 +5,7 @@ import {execFileSync} from 'node:child_process'
 import sharp from 'sharp'
 
 const ROOT=path.resolve('.studio-test')
-const BASE='http://127.0.0.1:4310'
+const BASE='http://127.0.0.1:4312'
 const read=(p:string)=>fs.readFileSync(path.join(ROOT,p),'utf8')
 const exists=(p:string)=>fs.existsSync(path.join(ROOT,p))
 const log=()=>execFileSync('git',['log','--oneline','-5'],{cwd:ROOT}).toString()
@@ -215,6 +215,66 @@ test('gallery, books, profile and site settings persist to JSON data files',asyn
   await expect(page.locator('#avatarPreview img')).toHaveAttribute('src',/\/media\/avatar\.webp\?v=/,{timeout:8000})
   const avatar=fs.readFileSync(path.join(ROOT,'public/avatar.webp'))
   expect(avatar.subarray(8,12).toString()).toBe('WEBP')
+})
+
+test('backgrounds support upload, framing, reordering, replacement and removal',async({page,request})=>{
+  const backgrounds=()=>JSON.parse(read('src/data/backgrounds.json'))
+  const original=backgrounds()
+  await page.goto(BASE+'/#/settings')
+  const upload=async (selector:string)=>{
+    const [chooser]=await Promise.all([page.waitForEvent('filechooser'),page.click(selector)])
+    await chooser.setFiles({name:'view.png',mimeType:'image/png',buffer:PNG})
+  }
+  await upload('#addBackground')
+  const rows=page.locator('.art-row')
+  await expect(rows).toHaveCount(original.length+1)
+  await rows.last().locator('[data-caption="0"]').fill('花园')
+  await rows.last().locator('[data-caption="1"]').fill('Garden')
+  await rows.last().locator('[data-axis=y]').press('Home')
+  await rows.last().locator('[data-art-action=first]').click()
+  await expect.poll(()=>backgrounds()[0].name).toEqual(['花园','Garden'])
+  const first=backgrounds()[0]
+  expect(first.y).toBe(0)
+  await expect.poll(()=>log()).toContain('Update backgrounds')
+  const committed=execFileSync('git',['ls-tree','-r','--name-only','HEAD'],{cwd:ROOT}).toString()
+  for(const suffix of ['.webp','-small.webp'])expect(committed).toContain('public/backgrounds/'+first.id+suffix)
+  await page.reload()
+  await expect(rows.first().locator('[data-caption="1"]')).toHaveValue('Garden')
+  await upload('.art-row:first-child [data-art-action=replace]')
+  await expect.poll(()=>backgrounds()[0].id).not.toBe(first.id)
+  page.once('dialog',d=>d.accept())
+  await rows.first().locator('[data-art-action=remove]').click()
+  await expect.poll(backgrounds).toEqual(original)
+  const bad=await request.put(BASE+'/api/data/backgrounds',{data:[]})
+  expect(bad.status()).toBe(400)
+})
+
+test('live bilingual proof, format persistence and automatic link checks',async({page,request})=>{
+  await page.goto(BASE+'/')
+  await page.click('#newPost')
+  await page.fill('.ed-title[data-lang=zh]','冬夜')
+  await page.click('#tbPreview')
+  const frame=page.frameLocator('#proof')
+  await expect(frame.locator('h1')).toHaveText('冬夜')
+  await page.locator('.editor-body[data-lang=zh]').fill('写在炉边。')
+  await expect(frame.locator('.prose')).toHaveText('写在炉边。')
+  for(const format of ['photo','reading','essay','note']){
+    await page.selectOption('#edFormat',format)
+    await expect(frame.locator('article')).toHaveAttribute('data-format',format)
+  }
+  await page.click('#langSeg [data-lang=en]')
+  await page.fill('.ed-title[data-lang=en]','A Winter Evening')
+  await page.locator('.editor-body[data-lang=en]').fill('By the fire.')
+  await expect(frame.locator('.prose')).toHaveText('By the fire.')
+  await expect(frame.locator('h1')).toHaveText('A Winter Evening')
+  const response=await request.post(BASE+'/api/review',{data:{body:{zh:'[坏链接](/zh/journal/missing/) [正常](/zh/books/) ![图](uploads/missing.webp)'}}})
+  expect((await response.json()).issues.map((x:any)=>x.target)).toEqual(['/zh/journal/missing/','/uploads/missing.webp'])
+  await page.click('#edPublish')
+  await expect(page.locator('.ed-crumb .pill')).toHaveText('已发布')
+  await expect(page).toHaveURL(/a-winter-evening$/)
+  expect(read('src/posts/a-winter-evening.en.md')).toContain('format: note')
+  await page.reload()
+  await expect(page.locator('#edFormat')).toHaveValue('note')
 })
 
 test('password protection can be enabled for the studio API',async({request})=>{

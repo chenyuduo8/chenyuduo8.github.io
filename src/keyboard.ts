@@ -1,10 +1,11 @@
-import {arm, isMuted, setMuted, sound} from './machine-audio'
+import {arm, isMuted, prepareSounds, setMuted, sound} from './machine-audio'
 
 type Field = HTMLInputElement | HTMLTextAreaElement
 type Key = HTMLButtonElement
 const keyboards=new WeakMap<HTMLFormElement,(english:boolean)=>void>()
 
 export function setupKeyboard(form:HTMLFormElement,en:boolean){
+  void prepareSounds()
   // The form persists across Astro translations. Bind the physical keys only once.
   const existing=keyboards.get(form)
   if(existing){existing(en);return}
@@ -38,11 +39,23 @@ export function setupKeyboard(form:HTMLFormElement,en:boolean){
     speaker.title=isMuted()?translate('开启机械音效','Enable mechanical sounds'):translate('关闭机械音效','Mute mechanical sounds')
     speaker.setAttribute('aria-label',speaker.title)
   }
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+  const housing=form.querySelector<HTMLElement>('.housing')!
+  let recoil:Animation|undefined
   function strike(button:Key|undefined,id:string){
     if(button){
       clearTimeout(timers.get(button))
       button.classList.add('pressed')
       timers.set(button,window.setTimeout(()=>button.classList.remove('pressed'),93))
+    }
+    if(!reduced.matches&&id!=='button'){
+      recoil?.cancel()
+      const enter=id==='Enter'
+      recoil=housing.animate([
+        {translate:'0 0'}, {translate:enter?'-1.1px 0.8px':'0 .56px'},
+        {translate:enter?'.6px -.25px':'0 -.18px'}, {translate:'0 0'}
+      ],{duration:enter?145:80,easing:'ease-out'})
+      if(!isMuted()&&matchMedia('(pointer:coarse)').matches&&navigator.userActivation?.isActive)navigator.vibrate?.(enter?12:5)
     }
     sound(id==='Space'?'space':id==='Backspace'?'erase':id==='Enter'?'return':id==='button'?'switch':'tap')
   }

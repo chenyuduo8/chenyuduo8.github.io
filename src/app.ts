@@ -53,6 +53,63 @@ function setupFilters(){
  all('[data-filter]').forEach(b=>b.onclick=()=>{category=b.dataset.filter!;update()})
  update()
 }
+function setupBackgrounds(){
+ const frame=$('.painting')
+ if(!frame)return
+ const art:{id:string,label:string,src:string,srcset:string,avif:string,position:string}[]=JSON.parse(frame.dataset.art!)
+ const caption=$('.art-name')!
+ let active=frame.querySelector('img')!,index=0,request=0
+ async function show(n:number){
+   index=(n+art.length)%art.length
+   const item=art[index],current=++request
+   if(item.id!==active.dataset.id){
+     const next=new Image()
+     const picture=document.createElement('picture')
+     if(item.avif){
+       const source=document.createElement('source')
+       source.type='image/avif'
+       source.media='(max-width: 2300px)'
+       source.sizes=active.sizes
+       source.srcset=item.avif
+       picture.append(source)
+     }
+     picture.append(next)
+     next.dataset.id=item.id
+     next.alt=item.label
+     next.style.objectPosition=item.position
+     next.sizes=active.sizes
+     next.srcset=item.srcset
+     next.src=item.src
+     try{await next.decode()}catch{
+       if(current===request){
+         index=art.findIndex(a=>a.id===active.dataset.id)
+         caption.textContent=tr('图片加载失败，请重试','Image unavailable. Try again.')
+       }
+       return
+     }
+     if(current!==request||!frame!.isConnected)return
+     const old=active.parentElement!
+     active.alt=''
+     frame!.append(picture)
+     active=next
+     if(matchMedia('(prefers-reduced-motion: reduce)').matches)old.remove()
+     else next.animate([{opacity:0},{opacity:1}],{duration:420,easing:'ease-out'}).onfinish=()=>old.remove()
+   }
+   caption.textContent=item.label
+   set('garden-art',item.id)
+ }
+ const saved=art.findIndex(a=>a.id===get('garden-art'))
+ if(saved>0)void show(saved)
+ const controls=$('.art-controls')
+ if(!controls)return
+ all('.art-controls button').forEach(b=>b.onclick=()=>void show(index+Number(b.dataset.step)))
+ controls.onkeydown=e=>{
+   if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+     e.preventDefault()
+     void show(index+(e.key==='ArrowRight'?1:-1))
+   }
+ }
+}
 function setupGallery(){
  const dialog=$<HTMLDialogElement>('#viewer')
  if(!dialog){picture=-1;return}
@@ -72,12 +129,17 @@ function setupGallery(){
  $('.next')!.onclick=()=>show(picture+1)
  $('.close')!.onclick=()=>dialog.close()
  dialog.onclick=e=>{if(e.target===dialog)dialog.close()}
- dialog.onclose=()=>{picture=-1}
+ dialog.onclose=()=>{
+  picture=-1
+  if(tiles.some(tile=>location.hash==='#'+tile.id))history.replaceState(history.state,'',location.pathname+location.search)
+ }
  dialog.onkeydown=e=>{
   if(e.key==='ArrowRight')show(picture+1)
   if(e.key==='ArrowLeft')show(picture-1)
  }
- if(picture!==-1)show(picture)
+ const target=tiles.findIndex(tile=>location.hash==='#'+tile.id)
+ if(target>=0)show(target)
+ else if(picture!==-1)show(picture)
 }
 const audio=$<HTMLAudioElement>('#audio')!
 audio.volume=.58
@@ -111,8 +173,8 @@ function refresh(){
    b.classList.toggle('selected',current===k)
    b.setAttribute('aria-pressed',String(k===current&&!audio.paused))
  })
- all('[data-title]').forEach(n=>n.textContent=t.title[+english()])
- all('[data-number]').forEach(n=>n.textContent='BWV '+t.id)
+ all('.player [data-title]').forEach(n=>n.textContent=t.title[+english()])
+ all('.player [data-number]').forEach(n=>n.textContent='BWV '+t.id)
  all('[data-action=toggle]').forEach(b=>b.setAttribute('aria-label',audio.paused?tr('播放','Play'):tr('暂停','Pause')))
  all('.audio-error').forEach(n=>n.textContent=failed?tr('播放失败，请重试。','Playback failed. Please try again.'):'')
  position();progress()
@@ -145,7 +207,7 @@ function setup(){
   set('lang',english()?'zh':'en')
   void navigate(toggle.href+location.hash,{history:'replace'})
  }
- setupFilters();setupGallery();setupMail(english())
+ setupBackgrounds();setupFilters();setupGallery();setupMail(english())
  all('[data-action]').forEach(b=>b.onclick=()=>{
    const action=b.dataset.action
    if(action==='toggle'&&!audio.paused)audio.pause()

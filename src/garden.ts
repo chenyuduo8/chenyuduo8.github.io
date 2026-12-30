@@ -12,7 +12,8 @@ export const categories={
   essay:['随笔','Essays'], reading:['读书笔记','Reading'], travel:['旅行','Travel'],
   ideas:['知识管理','Knowledge'], life:['生活','Life']
 }
-interface Entry {frontmatter:{date:string;kind:keyof typeof categories;image:string;title:string;related?:string;sample?:boolean}; Content:any}
+export const formats={essay:['长文','Essay'],note:['短笺','Note'],reading:['阅读','Reading'],photo:['影像随笔','Photo essay']}
+interface Entry {frontmatter:{format?:keyof typeof formats;date:string;kind:keyof typeof categories;image:string;title:string;related?:string;sample?:boolean}; Content:any}
 const files=import.meta.glob<Entry>('./posts/*.md',{eager:true})
 const raw=import.meta.glob<string>('./posts/*.md',{eager:true,query:'?raw',import:'default'})
 function plain(md:string){
@@ -42,6 +43,7 @@ function minutes(md:string){
 export function posts(lang:string){
  return Object.entries(files).filter(([key])=>key.endsWith('.'+lang+'.md')).map(([key,m])=>{
   const source=raw[key]||''
-  return {...m.frontmatter,Content:m.Content,slug:key.split('/').pop()!.split('.')[0],excerpt:excerpt(source,lang),minutes:minutes(source)}
+  const {kind,format}=m.frontmatter
+  return {...m.frontmatter,format:format??(kind==='reading'?'reading':'essay'),Content:m.Content,slug:key.split('/').pop()!.split('.')[0],excerpt:excerpt(source,lang),minutes:minutes(source)}
  }).sort((a,b)=>b.date.localeCompare(a.date))
 }

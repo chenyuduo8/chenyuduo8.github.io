@@ -82,6 +82,7 @@ const mq = matchMedia('(prefers-color-scheme: dark)')
 const savedTheme = () => { try { return localStorage.getItem('studio-theme') } catch { return null } }
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme
+  if(state.previewing)scheduleReview(0)
   const btn = $('#themeBtn'); if (btn) btn.innerHTML = ic(theme === 'dark' ? 'sun' : 'moon')
   const meta = $('meta[name=theme-color]'); if (meta) meta.content = theme === 'dark' ? '#1b2026' : '#fcfbf8'
 }
@@ -117,6 +118,7 @@ $('#loginForm').onsubmit = async e => {
 async function refreshOverview() {
   const data = await api('/api/overview')
   state.posts = data.posts; state.counts = data.counts
+  state.hasReview=Array.isArray(data.issues); state.issues=data.issues||[]
   $('#countAll').textContent = data.counts.all
   $('#countDrafts').textContent = data.counts.drafts
   $('#countPublished').textContent = data.counts.published
@@ -192,6 +194,7 @@ function renderList() {
       <div><h1>${NAV_LABELS[state.filter]}</h1><p class="view-sub">${sub} · 共 ${items.length} 篇</p></div>
       <label class="search">${ic('search', 17)}<input type="search" id="listSearch" placeholder="搜索标题、短名或分类" value="${esc(state.query)}" aria-label="搜索文章"></label>
     </div>
+    ${issueList(state.issues)}
     <div class="post-list" id="postList">${items.map(rowHtml).join('') || emptyHtml()}</div>
   </section>`
   const search = $('#listSearch')
@@ -226,9 +229,10 @@ function paintRows() {
 async function deletePost(p) {
   const name = p.title.zh || p.title.en || p.slug || '这篇草稿'
   const msg = p.status === 'published'
-    ? `确定删除《${name}》吗？\n已发布的文章会从仓库中移除，并自动提交到 Git。`
+    ? `确定删除《${name}》吗？\n已发布的文章会从本地移除。`
     : `确定删除草稿《${name}》吗？删除后无法恢复。`
-  if (!confirm(msg)) return
+  const affected=p.status==='published'?[...state.posts.filter(x=>x.related===p.slug).map(x=>x.title.zh),...(state.data?.books||[]).filter(b=>b.slug===p.slug).map(b=>b.title[0])]:[]
+  if (!confirm(msg+(affected.length?'\n以下内容引用了该手记：'+affected.join('、'):''))) return
   try {
     const r = await api('/api/posts/' + encodeURIComponent(p.id), {method: 'DELETE'})
     toast(r.git?.message || '已删除')
@@ -284,7 +288,8 @@ function syncEmpty(el) {
 }
 function editorHtml(p) {
   const others = state.posts.filter(x => x.status === 'published' && x.slug && x.slug !== p.slug)
-  const relatedOptions = others.map(x => `<option value="${esc(x.slug)}" ${p.related === x.slug ? 'selected' : ''}>${esc(x.title.zh || x.title.en || x.slug)}</option>`).join('')
+  const missing=p.related&&!others.some(x=>x.slug===p.related)
+  const relatedOptions = (missing?`<option value="${esc(p.related)}" selected>已失效 · ${esc(p.related)}</option>`:'')+others.map(x => `<option value="${esc(x.slug)}" ${p.related === x.slug ? 'selected' : ''}>${esc(x.title.zh || x.title.en || x.slug)}</option>`).join('')
   return `<section class="ed-view" id="edView">
     <div class="ed-bar">
       <button class="icon-btn" id="edBack" type="button" aria-label="返回文章列表" title="返回文章列表">${ic('arrowLeft')}</button>
@@ -301,10 +306,12 @@ function editorHtml(p) {
     <div class="ed-meta">
       <label>日期<input class="input" type="date" id="edDate" value="${esc(p.date)}"></label>
       <label>分类<select class="input" id="edKind">${KINDS.map(([k, l]) => `<option value="${k}" ${p.kind === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      ${state.hasReview?`<label>形式<select class="input" id="edFormat">${Object.entries(FORMATS).map(([key,name])=>`<option value="${key}" ${key===p.format?'selected':''}>${name[0]}</option>`).join('')}</select></label>`:''}
       <label>短名<input class="input" id="edSlug" value="${esc(p.slug)}" placeholder="my-post" ${p.status === 'published' ? 'disabled title="已发布文章的短名不可修改"' : ''} spellcheck="false" autocomplete="off"></label>
       <label>关联手记<select class="input" id="edRelated"><option value="">无</option>${relatedOptions}</select></label>
       <label class="check"><input type="checkbox" id="edSample" ${p.sample ? 'checked' : ''}/><span>示例文章</span></label>
     </div>
+    <div id="editorWarnings" aria-live="polite"></div>
     <div class="cover-drop" id="coverDrop" tabindex="0" role="button" aria-label="上传封面图片">${coverHtml(p)}</div>
     <div class="ed-toolbar" role="toolbar" aria-label="格式工具栏">
       <button class="tb-btn" data-cmd="bold" type="button" title="加粗 (Ctrl/⌘+B)"><b>B</b></button>
@@ -318,14 +325,20 @@ function editorHtml(p) {
       <button class="tb-btn" data-cmd="link" type="button" title="插入链接">${ic('link', 15)}链接</button>
       <button class="tb-btn" data-cmd="hr" type="button" title="分割线">${ic('minus', 15)}</button>
       <span class="tb-sep"></span>
-      <button class="tb-btn" data-cmd="preview" id="tbPreview" type="button" title="预览最终排版">${ic('eye', 15)}预览</button>
+      <button class="tb-btn" data-cmd="preview" id="tbPreview" type="button" title="边写边看排版" aria-pressed="false" ${state.hasReview?'':'disabled'}>${ic('eye',15)}实时预览</button>
       <div class="seg" id="langSeg" role="group" aria-label="语言与布局">
         <button data-lang="zh" type="button">中文</button><button data-lang="en" type="button">EN</button><button data-mode="split" type="button">并排</button>
       </div>
     </div>
+    <div class="writing-layout">
     <div class="panes" id="edPanes" data-mode="single">
       ${paneHtml('zh', p, '中文', '在这里开始写作……')}
       ${paneHtml('en', p, 'English', 'Start writing here…')}
+    </div>
+    <aside id="proofPane" hidden>
+      <div class="proof-tools"><span>实时预览</span><button id="proofWidth" type="button" aria-pressed="false">手机宽度</button></div>
+      <iframe title="文章实时预览" id="proof" sandbox="allow-same-origin"></iframe>
+    </aside>
     </div>
     <div class="ed-status">
       <span class="save-state" id="saveState"><i class="save-dot"></i><span>已自动保存</span></span>
@@ -363,6 +376,7 @@ function setSaveState(kind, detail = '') {
   label.textContent = kind === 'saved' ? `已自动保存${t ? ' ' + t : ''}` : kind === 'saving' ? '正在保存…' : kind === 'pending' ? '有未保存的更改' : '保存失败' + (detail ? '：' + detail : '')
 }
 function markDirty() {
+  scheduleReview()
   state.dirty = true; state.rev++
   setSaveState('pending')
   clearTimeout(state.saveTimer)
@@ -373,7 +387,7 @@ async function flushSave(opts = {}) {
   while (savePromise) await savePromise
   if (!state.post || !state.dirty) return
   const post = state.post, rev = state.rev
-  const body = {title: {...post.title}, body: {...post.body}, date: post.date, kind: post.kind, image: post.image, related: post.related, sample: post.sample}
+  const body = {title: {...post.title}, body: {...post.body}, date: post.date, kind: post.kind, format: post.format, image: post.image, related: post.related, sample: post.sample}
   if (post.status === 'draft') body.slug = post.slug
   setSaveState('saving')
   savePromise = (async () => {
@@ -413,6 +427,7 @@ function applyEditorMode() {
   })
   $('#edView')?.classList.toggle('split', split)
   updateWordCount()
+  scheduleReview(0)
 }
 function currentEditor() { return $(`.editor-body[data-lang="${state.active}"]`) || $('.editor-body') }
 function blockAncestor(ed) {
@@ -422,7 +437,7 @@ function blockAncestor(ed) {
   return null
 }
 function updateToolbarState() {
-  if (state.view !== 'editor' || state.previewing) return
+  if (state.view !== 'editor') return
   const ed = currentEditor(); const sel = getSelection()
   if (!ed || !sel || !sel.rangeCount || !ed.contains(sel.anchorNode)) return
   const lang = ed.dataset.lang
@@ -450,7 +465,6 @@ function restoreSelection() {
   else { const r = document.createRange(); r.selectNodeContents(ed); r.collapse(false); sel.addRange(r) }
 }
 function afterEditorChange() {
-  if (state.previewing) return
   const ed = currentEditor(); if (!ed) return
   const lang = ed.dataset.lang
   state.post.body[lang] = htmlToMd(ed)
@@ -462,7 +476,7 @@ function toggleBlock(tag) {
   else document.execCommand('formatBlock', false, tag)
 }
 function runCommand(cmd) {
-  if (state.previewing && cmd !== 'preview') { toast('预览模式下无法编辑，请先关闭预览'); return }
+  if(cmd==='preview'){togglePreview();return}
   const ed = currentEditor(); if (!ed) return
   const sel = getSelection()
   if (!sel || !sel.rangeCount || !ed.contains(sel.anchorNode)) { restoreSelection() }
@@ -477,7 +491,6 @@ function runCommand(cmd) {
     case 'hr': document.execCommand('insertHorizontalRule'); break
     case 'link': openLinkPopover(); return
     case 'image': rememberSelection(); pickFile('image/*', f => insertImageFile(f)); return
-    case 'preview': togglePreview(); return
   }
   afterEditorChange(); updateToolbarState()
 }
@@ -514,20 +527,73 @@ async function insertImageFile(file) {
     toast(`图片已插入：${r.width}×${r.height} · ${kb(r.size)}`)
   } catch (e) { toast('图片上传失败：' + e.message) }
 }
+const FORMATS = {essay:['长文','Essay'],note:['短笺','Note'],reading:['阅读','Reading'],photo:['影像随笔','Photo essay']}
+function issueList(issues) {
+  if(!issues?.length)return ''
+  const rows=issues.map(x=>`<li>${esc(x.where)} · ${esc(x.reason)} <code>${esc(x.target)}</code></li>`).join('')
+  return `<details class="issues"><summary>发现 ${issues.length} 处链接问题</summary><ul>${rows}</ul></details>`
+}
 function togglePreview() {
-  state.previewing = !state.previewing
-  $$('.editor-body').forEach(el => {
-    const lang = el.dataset.lang
-    if (state.previewing) {
-      el.innerHTML = mdToHtml(state.post.body[lang] || '')
-      el.contentEditable = 'false'; el.classList.add('preview'); el.closest('.pane')?.classList.add('is-preview')
-    } else {
-      el.innerHTML = mdToHtml(state.post.body[lang] || '')
-      el.contentEditable = 'true'; el.classList.remove('preview'); el.closest('.pane')?.classList.remove('is-preview')
+  state.previewing=!state.previewing
+  const view=$('#edView')
+  view.classList.toggle('proof-open',state.previewing)
+  $('#tbPreview').classList.toggle('active',state.previewing)
+  $('#tbPreview').setAttribute('aria-pressed',String(state.previewing))
+  $('#proofPane').hidden=!state.previewing
+  if(state.previewing){
+    if(state.mode==='split'){state.lang=state.active;state.mode='single';applyEditorMode()}
+    const iframe=$('#proof')
+    if(!iframe.hasAttribute('src')){
+      iframe.onload=()=>scheduleReview(0)
+      iframe.src='/proof.html'
     }
-  })
-  $('#tbPreview')?.classList.toggle('active', state.previewing)
-  if (state.previewing) toast('预览模式 · 再次点击「预览」返回编辑')
+    scheduleReview(0)
+  }
+}
+let reviewTimer,reviewRev=0
+function scheduleReview(delay=180) {
+  const post=state.post,rev=++reviewRev
+  clearTimeout(reviewTimer)
+  if(!post||state.view!=='editor'||!state.hasReview)return
+  reviewTimer=setTimeout(async()=>{
+    try{
+      const {issues,html}=await api('/api/review',{method:'POST',json:post})
+      if(state.view!=='editor'||rev!==reviewRev||post!==state.post)return
+      const notice=$('#editorWarnings')
+      const report=issueList(issues)
+      if(notice.dataset.result!==report){notice.innerHTML=report;notice.dataset.result=report}
+      if(!state.previewing)return
+      const doc=$('#proof').contentDocument
+      if(!doc?.querySelector('article'))return
+      const lang=state.lang,i=lang==='en'?1:0,format=post.format||'essay'
+      doc.documentElement.lang=i?'en':'zh-CN'
+      doc.documentElement.dataset.theme=document.documentElement.dataset.theme||'light'
+      doc.documentElement.dataset.palette=state.data?.site?.palette||'garden'
+      const article=doc.querySelector('article')
+      article.dataset.format=format
+      doc.querySelector('h1').textContent=post.title[lang]||(i?'Untitled':'未命名')
+      const minutes=Math.max(1,Math.round(countWords(post.body[lang])/(i?200:300)))
+      doc.querySelector('.meta').textContent=[FORMATS[format][i],post.date.replaceAll('-','.'),i?minutes+' min read':minutes+' 分钟读完',post.sample?(i?'Sample entry':'示例文章'):''].filter(Boolean).join('　')
+      const book=format==='reading'&&state.data.books.find(b=>post.slug&&b.slug===post.slug)
+      doc.querySelector('.book-credit').hidden=!book
+      doc.querySelector('.book-credit').textContent=book?[book.title[i],book.author[i],book.year].join(' · '):''
+      const cover=doc.querySelector('.cover')
+      cover.parentNode.hidden=!post.image||format==='note'
+      if(!cover.parentNode.hidden)cover.src=$('#coverDrop img')?.src||'/media/'+post.image+'.webp'
+      const prose=doc.querySelector('.prose')
+      const atEnd=doc.documentElement.scrollHeight>doc.documentElement.clientHeight&&doc.documentElement.scrollHeight-doc.documentElement.scrollTop-doc.documentElement.clientHeight<30
+      prose.innerHTML=html[lang]
+      for(const a of prose.querySelectorAll('a'))a.removeAttribute('href')
+      doc.querySelector('.signature em').textContent=state.data.profile.name
+      doc.querySelector('.signature span').textContent=state.data.profile.letter[i]+' ↗'
+      if(atEnd)doc.documentElement.scrollTop=doc.documentElement.scrollHeight
+    }catch(e){
+      if(rev===reviewRev&&$('#editorWarnings')){
+        $('#editorWarnings').textContent='预览与链接检查失败，请重试。'
+        delete $('#editorWarnings').dataset.result
+      }
+    }
+  },delay)
 }
 function onPaste(e) {
   const files = [...(e.clipboardData?.files || [])].filter(f => f.type.startsWith('image/'))
@@ -593,6 +659,12 @@ function bindEditor() {
     })
   })
   $('#edDate').onchange = e => { p.date = e.target.value; markDirty() }
+  if($('#edFormat'))$('#edFormat').onchange=e=>{p.format=e.target.value;markDirty()}
+  $('#proofWidth').onclick=e=>{
+    const small=$('#proofPane').classList.toggle('compact')
+    e.target.setAttribute('aria-pressed',String(small))
+    e.target.textContent=small?'自适应宽度':'手机宽度'
+  }
   $('#edKind').onchange = e => { p.kind = e.target.value; markDirty() }
   $('#edSlug').oninput = e => { state.slugTouched = true; p.slug = e.target.value.trim().toLowerCase(); markDirty() }
   $('#edRelated').onchange = e => { p.related = e.target.value; markDirty() }
@@ -613,7 +685,7 @@ function bindEditor() {
   tb.addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault() })
   tb.addEventListener('click', e => { const b = e.target.closest('.tb-btn'); if (b) runCommand(b.dataset.cmd) })
   $$('#langSeg button').forEach(b => b.onclick = () => {
-    if (state.previewing) togglePreview()
+    if (state.previewing&&b.dataset.mode==='split') togglePreview()
     if (b.dataset.mode === 'split') state.mode = state.mode === 'split' ? 'single' : 'split'
     else { state.mode = 'single'; state.lang = b.dataset.lang; state.active = b.dataset.lang }
     applyEditorMode()
@@ -689,6 +761,11 @@ async function saveData(name) {
     const r = await api('/api/data/' + name, {method: 'PUT', json: state.data[name]})
     setDataStatus('saved', '已保存 ' + timeOf(r.savedAt))
     if (r.git?.message && r.git.committed) toast(r.git.message)
+    if(state.hasReview&&['books','site','pictures'].includes(name)){
+      await refreshOverview()
+      const bookWarnings=$('#bookWarnings')
+      if(bookWarnings)bookWarnings.innerHTML=issueList(state.issues.filter(x=>x.where.startsWith('书架')))
+    }
     return r
   } catch (e) { setDataStatus('error', '保存失败：' + e.message); toast('保存失败：' + e.message); throw e }
 }
@@ -759,8 +836,9 @@ function renderGallery() {
 function renderBooks() {
   const books = state.data.books
   stage.innerHTML = `<section class="view">
-    <div class="view-head"><div><h1>书架管理</h1><p class="view-sub">首页「书架一角」与书架页展示的书 · <span id="dataStatus" class="data-status">已保存</span></p></div>
+    <div class="view-head"><div><h1>书架管理</h1><p class="view-sub">首页「正在阅读」与书架页展示的书 · <span id="dataStatus" class="data-status">已保存</span></p></div>
     <button class="btn primary" id="addBook" type="button">${ic('plus', 16)}添加书目</button></div>
+    <div id="bookWarnings">${issueList(state.issues.filter(x=>x.where.startsWith('书架')))}</div>
     <div id="bookList">${books.map((b, i) => `
       <div class="data-card" data-i="${i}">
         <div class="book-preview" style="background-color:${esc(b.color || '#314a3a')}"><small>${esc(b.author?.[0] || '')}</small><strong>${esc(b.title?.[0] || '')}</strong><small>${esc(b.year || '')}</small></div>
@@ -936,6 +1014,80 @@ async function renderProfile() {
   })
 }
 
+function renderBackgrounds() {
+  const list = $('#artList')
+  const items = state.data.backgrounds
+  if (!list || !items) return
+  function draw() {
+    list.innerHTML = items.map((art, i) => `<div class="art-row" data-i="${i}">
+      <div class="art-previews" data-id="${esc(art.id)}" style="--focus:${art.x}% ${art.y}%">
+        <div><img src="/media/backgrounds/${esc(art.id)}-small.webp" alt="电脑取景" loading="lazy"></div>
+        <div><img src="/media/backgrounds/${esc(art.id)}-small.webp" alt="手机取景" loading="lazy"></div>
+      </div>
+      <div class="data-fields">
+        <div class="field-row">
+          <label class="field"><span>中文图注</span><input class="input" data-caption="0" value="${esc(art.name[0])}"></label>
+          <label class="field"><span>English caption</span><input class="input" data-caption="1" value="${esc(art.name[1])}"></label>
+        </div>
+        <div class="field-row">
+          <label class="field"><span>水平取景</span><input type="range" min="0" max="100" data-axis="x" value="${art.x}"></label>
+          <label class="field"><span>垂直取景</span><input type="range" min="0" max="100" data-axis="y" value="${art.y}"></label>
+        </div>
+        <div class="field-actions">
+          <button class="btn soft" data-art-action="replace" type="button">更换图片</button>
+          <button class="btn soft" data-art-action="first" type="button" ${i ? '' : 'disabled'}>${i ? '设为首图' : '当前首图'}</button>
+          <button class="btn soft" data-art-action="up" type="button" aria-label="上移" ${i ? '' : 'disabled'}>${ic('up',15)}</button>
+          <button class="btn soft" data-art-action="down" type="button" aria-label="下移" ${i === items.length-1 ? 'disabled' : ''}>${ic('down',15)}</button>
+          <button class="btn soft danger" data-art-action="remove" type="button" ${items.length === 1 ? 'disabled' : ''}>移除</button>
+        </div>
+      </div>
+    </div>`).join('')
+  }
+  function update(){
+    draw()
+    scheduleDataSave('backgrounds')
+  }
+  function upload(previous) {
+    pickFile('image/*', async file => {
+      try {
+        toast('正在生成电脑和手机背景…')
+        const {name:id} = await uploadFile(file, 'background')
+        if (previous) previous.id = id
+        else items.push({id, name:['',''], x:50, y:50})
+        update()
+        const index = previous ? items.indexOf(previous) : items.length - 1
+        list.children[index]?.querySelector('input')?.focus()
+        toast(previous ? '图片已更换，请核对图注和取景' : '已添加背景，请填写中英文图注')
+      } catch (err) { toast(err.message) }
+    })
+  }
+  $('#addBackground').onclick = () => upload()
+  list.oninput = e => {
+    const el = e.target, row = el.closest('.art-row')
+    const art = items[+row.dataset.i]
+    if (el.dataset.axis) {
+      art[el.dataset.axis] = +el.value
+      row.querySelector('.art-previews').style.setProperty('--focus', art.x + '% ' + art.y + '%')
+    } else art.name[+el.dataset.caption] = el.value
+    scheduleDataSave('backgrounds')
+  }
+  list.onclick = e => {
+    const b = e.target.closest('[data-art-action]')
+    if (!b || b.disabled) return
+    const i = +b.closest('.art-row').dataset.i, action = b.dataset.artAction
+    if (action === 'replace') return upload(items[i])
+    if (action === 'remove') {
+      if (!confirm('从首页移除这张背景吗？原图文件会保留在本地。')) return
+      items.splice(i,1)
+    } else {
+      const target = action === 'first' ? 0 : action === 'up' ? i-1 : i+1
+      items.splice(target,0,items.splice(i,1)[0])
+    }
+    update()
+  }
+  draw()
+}
+
 function renderSettings() {
   const s = state.data.site
   const palettes = [['garden', '经典花园'], ['silver', '银白金属'], ['christmas', '圣诞绿红']]
@@ -953,6 +1105,13 @@ function renderSettings() {
       </div>
     </div>
     <div class="section-card">
+      <h2>首页选编</h2>
+      <div class="field-row">
+        <label class="field"><span>精选手记</span><select class="input" data-p="featured"><option value="">自动选用最新手记</option>${state.posts.filter(p=>p.status==='published').map(p=>`<option value="${esc(p.slug)}" ${p.slug===s.featured?'selected':''}>${esc(p.title.zh||p.slug)}</option>`).join('')}</select></label>
+        <label class="field"><span>正在阅读</span><select class="input" data-p="reading"><option value="">自动选用书架第一本</option>${state.data.books.filter(b=>b.slug).map(b=>`<option value="${esc(b.slug)}" ${b.slug===s.reading?'selected':''}>${esc(b.title[0])}</option>`).join('')}</select></label>
+      </div>
+    </div>
+    <div class="section-card">
       <h2 id="palette-title">全站配色 <small>同时适用于浅色和深色模式</small></h2>
       <div class="palette-options" role="radiogroup" aria-labelledby="palette-title">
         ${palettes.map(([id, name]) => `<label>
@@ -961,6 +1120,11 @@ function renderSettings() {
         </label>`).join('')}
       </div>
     </div>
+    ${state.data.backgrounds ? `<div class="section-card art-editor">
+      <h2>首页背景<button type="button" id="addBackground" class="btn primary">${ic('plus',16)}添加背景</button></h2>
+      <p class="view-sub">首图用于首次访问。左右预览分别显示电脑和手机取景，拖动滑块可调整画面位置。</p>
+      <div id="artList"></div>
+    </div>` : ''}
     <div class="section-card">
       <h2>搜索引擎描述</h2>
       <div class="field-row">
@@ -980,6 +1144,7 @@ function renderSettings() {
     const el = e.target.closest('[data-p]'); if (!el) return
     setPath(state.data.site, el.dataset.p, el.value); scheduleDataSave('site')
   })
+  renderBackgrounds()
 }
 
 // ---------- chrome ----------

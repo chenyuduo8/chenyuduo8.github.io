@@ -16,7 +16,7 @@ const symbols=['1234567890','-_/():;+&', '!?,"#%\'']
         <div class="stationery">
           <span>Elysian <em>Garden</em></span>
           <div class="stamp" aria-hidden="true">
-            <img src={asset('day.webp')} alt=""/>
+            <img src={asset('stamp.webp')} alt=""/>
             <svg viewBox="0 0 96 48" fill="none" stroke="currentColor">
               <circle cx="69" cy="24" r="21"/><circle cx="69" cy="24" r="17"/>
               <path d="M60 21h18v9H60z M60 21l9 5 9-5"/>
@@ -30,7 +30,8 @@ const symbols=['1234567890','-_/():;+&', '!?,"#%\'']
         <output id="error" role="alert"></output>
       </div>
       <div class="slip" aria-live="polite">
-        <b>COSIMO MAIL</b><Icon name="check" size={30}/><strong></strong><p></p><time></time><div class="barcode"></div>
+        <b>COSIMO MAIL</b><Icon name="check" size={26}/><strong></strong><p></p>
+        <time></time><span class="receipt-no"></span><div class="barcode" aria-hidden="true"></div>
       </div>
     </div>
     <div class="housing">

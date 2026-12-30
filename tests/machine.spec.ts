@@ -68,6 +68,26 @@ test('hardware keys animate and produce audio only with the sound switch on',asy
   await expect(p.locator('.sound')).toHaveAccessibleName('开启机械音效')
 })
 
+test('mechanical strokes vary, with a separate carriage on return',async({page:p})=>{
+  await p.addInitScript(()=>{
+    const start=AudioBufferSourceNode.prototype.start
+    const notes:number[]=(window as any).strikes=[]
+    AudioBufferSourceNode.prototype.start=function(...args){
+      if(this.buffer && this.buffer.duration>1.8)notes.push(args[1] || 0)
+      return Reflect.apply(start,this,args)
+    }
+  })
+  await p.goto('/zh/contact/')
+  await p.locator('textarea').click()
+  const hits=()=>p.evaluate(()=>(window as any).strikes)
+  await expect.poll(async()=>{await p.keyboard.press('a');return (await hits()).length}).toBeGreaterThan(0)
+  await p.keyboard.press('a')
+  const strokes=await hits()
+  expect(strokes.at(-1)).not.toEqual(strokes.at(-2))
+  await p.keyboard.press('Enter')
+  expect((await hits()).at(-1)).toBeCloseTo(1.2)
+})
+
 test('Chinese composing Enter stays in the field and a committed character is inserted once',async({page:p})=>{
   await p.goto('/zh/contact/')
   const field=p.locator('[name=name]')

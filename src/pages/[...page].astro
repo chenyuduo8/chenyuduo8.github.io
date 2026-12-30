@@ -4,10 +4,14 @@ import {existsSync} from 'node:fs'
 import Icon from '../Icon.astro'
 import Player from '../Player.astro'
 import Contact from '../Contact.astro'
-import { asset,sections,posts,categories,pictures,tracks,album,books,profile,site } from '../garden'
+import backgrounds from '../data/backgrounds.json'
+import { asset,sections,posts,categories,formats,pictures,tracks,album,books,profile,site } from '../garden'
 import '../garden.css'
 import '../printer.css'
 import '../palettes.css'
+import Home from '../Home.astro'
+import '../edition.css'
+import '../reading.css'
 export function getStaticPaths(){
  return ['zh','en'].flatMap(lang=>[...Object.keys(sections), ...posts(lang).map(p=>'journal/'+p.slug)].map(route=>({
   params:{page:lang+(route?'/'+route:'')},props:{lang,route}
@@ -21,6 +25,8 @@ const entries=posts(lang)
 const post=entries.find(x=>x.slug===slug)
 const Content=post?.Content
 const home=!route
+const book=post?.format==='reading'?books.find(b=>b.slug===post.slug):null
+const canRead=(id:string)=>!!id&&entries.some(p=>p.slug===id)
 const link=(r:string)=>root+r+(r?'/':'')
 const title=home?site.title+' · '+profile.name:(post?.title||sections[section][i])+' · '+site.title
 const avatar=existsSync('public/avatar.webp')
@@ -29,10 +35,19 @@ const [first,...rest]=site.title.split(' ')
 const related=post&&entries.find(p=>p.slug===post.related)
 const year=new Date().getFullYear()
 const navItems=Object.entries(sections)
+const paintings=backgrounds.map(({id,name,x,y})=>({
+  id,label:name[i]||name[1-i]||tr('首页背景','Home background'),
+  src:asset('backgrounds/'+id+'-small.webp'),
+  avif:[1280,2160].every(w=>existsSync('public/backgrounds/'+id+'-'+w+'.avif'))?
+    [1280,2160].map(w=>asset('backgrounds/'+id+'-'+w+'.avif')+' '+w+'w').join(', '):'',
+  srcset:asset('backgrounds/'+id+'-small.webp')+' 1600w, '+asset('backgrounds/'+id+'.webp')+' 3840w',
+  position:x+'% '+y+'%'
+}))
+const firstArt=paintings[0]
 const palette=site.palette==='silver'||site.palette==='christmas'?site.palette:'garden'
 const [lightColor,darkColor]={
-  garden:['#ffffff','#10141a'],
-  silver:['#f7f9fb','#14171c'],
+  garden:['#faf9f6','#151719'],
+  silver:['#f8f9fa','#14171c'],
   christmas:['#fcfaf4','#0d1d19']
 }[palette]
 ---
@@ -70,51 +85,64 @@ const [lightColor,darkColor]={
   <audio id="audio" transition:persist="bach" preload="none" src={asset('bwv870.mp3')}></audio>
   <main>
     {home&&<section class="hero">
-      <div class="painting"><img src={asset('day.webp')} fetchpriority="high" alt=""/><img class="night" src={asset('night.webp')} alt=""/></div>
+      <div class="painting" data-art={JSON.stringify(paintings)}>
+        <picture>
+          {firstArt.avif&&<source type="image/avif" media="(max-width:2300px)" srcset={firstArt.avif} sizes="(max-width:640px) 400px, 100vw"/>}
+          <img data-id={firstArt.id} style={{objectPosition:firstArt.position}} sizes="(max-width:640px) 400px, 100vw"
+            srcset={firstArt.srcset} src={firstArt.src} fetchpriority="high" alt={firstArt.label}/>
+        </picture>
+      </div>
       <div class="welcome">
         <h1>{first} <em>{rest.join(' ')}</em></h1>
         <p>{site.tagline[i]}</p>
         <Player i={i} root={root}/>
       </div>
+      {paintings.length>1&&<div class="art-controls" role="group" aria-label={tr('切换首页背景','Choose a background')}>
+        <button type="button" data-step="-1" aria-label={tr('上一幅画','Previous painting')}><Icon name="chevron" size={18}/></button>
+        <button type="button" data-step="1" aria-label={tr('下一幅画','Next painting')}><Icon name="chevron" size={18}/></button>
+      </div>}
+      <span class="art-name" role="status" aria-atomic="true">{firstArt.label}</span>
     </section>}
-    {(home||route==='journal')&&<section class:list={['wrap',home?'recent':'inner']}>
-      {home?<div class="heading"><div><small class="eyebrow">{tr('手记','Journal')}</small><h2>{tr('最近更新','Latest entries')}</h2></div><a class="more" href={link('journal')}>{tr('查看全部','All entries')} <Icon name="arrow" size={17}/></a></div>:
-      <><div class="page-head"><div><small class="eyebrow">{tr('手记','Journal')}</small><h1>{sections.journal[i]}</h1></div><span class="page-count">{tr(entries.length+' 篇手记',entries.length+' entries')}</span></div>
+    {home&&<Home entries={entries} i={i} root={root}/>}
+    {route==='journal'&&<section class="wrap inner">
+      <div class="page-head"><h1>{sections.journal[i]}</h1><span class="page-count">{tr(entries.length+' 篇手记',entries.length+' entries')}</span></div>
       <div class="filters"><div role="group" aria-label={tr('按分类筛选','Filter by category')}><button data-filter="" aria-pressed="true">{tr('全部','All')}</button>{Object.entries(categories).map(([key,v])=><button data-filter={key} aria-pressed="false">{v[i]}</button>)}</div>
-      <label><Icon name="search" size={17}/><input type="search" aria-label={tr('搜索手记','Search journal')} placeholder={tr('搜索手记','Search entries')}/></label></div></>}
-      <div class="cards">{entries.slice(0,home?3:undefined).map(p=><a class="entry" data-kind={p.kind} data-anchor={p.slug} href={link('journal/'+p.slug)}>
-        <div class="photo"><img width="762" height="506" loading={home?'eager':'lazy'} src={asset(p.image+'.webp')} alt=""/></div>
+      <label><Icon name="search" size={17}/><input type="search" aria-label={tr('搜索手记','Search journal')} placeholder={tr('搜索手记','Search entries')}/></label></div>
+      <div class="cards">{entries.map(p=><a class="entry" data-kind={p.kind} data-anchor={p.slug} href={link('journal/'+p.slug)}>
+        {p.image&&p.format!=='note'&&<div class="photo"><img width="762" height="506" loading="lazy" src={asset(p.image+'.webp')} alt=""/></div>}
         <div class="meta"><span class="tag">{categories[p.kind][i]}</span><time datetime={p.date}>{p.date.replaceAll('-','.')}</time><span class="read"><Icon name="clock" size={14}/>{tr(p.minutes+' 分钟',''+p.minutes+' min')}</span></div>
         <h3>{p.title}</h3>
         <p class="excerpt">{p.excerpt}</p>
       </a>)}</div>
       <p hidden id="no-results">{tr('没有找到相符的手记，试试其他关键词。','No matches. Try a different search or category.')}</p>
     </section>}
-    {post&&<article class="reading inner wrap">
+    {post&&<article class="reading inner wrap" data-format={post.format}>
       <a class="more back" href={link('journal')}><Icon name="back" size={17}/>{sections.journal[i]}</a>
       <div class="article-head">
-        <div class="meta"><span class="tag">{categories[post.kind][i]}</span><time datetime={post.date}>{post.date.replaceAll('-','.')}</time><span class="read"><Icon name="clock" size={14}/>{tr(post.minutes+' 分钟读完',post.minutes+' min read')}</span>{post.sample&&<span class="sample-tag">{tr('示例文章','Sample entry')}</span>}</div>
+        <div class="meta"><span class="tag">{formats[post.format][i]}</span><time datetime={post.date}>{post.date.replaceAll('-','.')}</time><span class="read"><Icon name="clock" size={14}/>{tr(post.minutes+' 分钟读完',post.minutes+' min read')}</span>{post.sample&&<span class="sample-tag">{tr('示例文章','Sample entry')}</span>}</div>
         <h1>{post.title}</h1>
       </div>
-      <figure class="cover-wrap"><img class="cover" src={asset(post.image+'.webp')} alt=""/></figure>
+      {book&&<p class="book-credit">{book.title[i]} · {book.author[i]} · {book.year}</p>}
+      {post.image&&post.format!=='note'&&<figure class="cover-wrap"><img class="cover" src={asset(post.image+'.webp')} alt=""/></figure>}
       <div class="prose"><Content/></div>
+      <div class="signature"><em>{profile.name}</em><a href={link('contact')}>{profile.letter[i]} ↗</a></div>
       {related&&<a class="related" href={link('journal/'+related.slug)}>
-        <div class="related-photo"><img src={asset(related.image+'.webp')} alt="" loading="lazy"/></div>
+        {related.image&&<div class="related-photo"><img src={asset(related.image+'.webp')} alt="" loading="lazy"/></div>}
         <span class="related-text"><small>{tr('关联手记','Related entry')} · {categories[related.kind][i]}</small><strong>{related.title}</strong></span>
         <Icon name="arrow" size={20}/>
       </a>}
     </article>}
     {route==='gallery'&&<section class="wrap inner">
-      <div class="page-head"><div><small class="eyebrow">{tr('影集','Gallery')}</small><h1>{sections.gallery[i]}</h1></div><span class="page-count">{tr(pictures.length+' 张照片',pictures.length+' photographs')}</span></div>
+      <div class="page-head"><div><h1>{sections.gallery[i]}</h1></div><span class="page-count">{tr(pictures.length+' 张照片',pictures.length+' photographs')}</span></div>
       <p class="muted">{tr('旅行与日常光影 · AI 生成的示例影像','Travel and everyday light · AI-generated sample images')}</p>
-      <div class="grid">{pictures.map((p,j)=><button class="tile" data-photo={j} data-anchor={p.id} aria-label={tr('查看大图：','View larger: ')+p.name[i]}><div class="photo"><img loading="lazy" alt={p.name[i]} src={asset(p.id+'.webp')}/><span class="tile-cap">{p.name[i]}</span></div><span class="tile-name">{p.name[i]}</span></button>)}</div>
+      <div class="grid">{pictures.map((p,j)=><button class="tile" id={p.id} data-photo={j} data-anchor={p.id} aria-label={tr('查看大图：','View larger: ')+p.name[i]}><div class="photo"><img loading="lazy" alt={p.name[i]} src={asset(p.id+'.webp')}/><span class="tile-cap">{p.name[i]}</span></div><span class="tile-name">{p.name[i]}</span></button>)}</div>
       <dialog id="viewer" aria-label={tr('查看大图','Image viewer')}><button class="close" aria-label={tr('关闭','Close')}><Icon name="close"/></button><img alt=""/><div><button class="previous" aria-label={tr('上一张','Previous image')}><Icon name="back"/></button><span></span><small class="viewer-count"></small><button class="next" aria-label={tr('下一张','Next image')}><Icon name="arrow"/></button></div></dialog>
     </section>}
-    {(home||route==='books')&&<section class:list={['wrap',home?'shelf':'inner']}>
-      {home?<div class="heading"><div><small class="eyebrow">{tr('书架','Books')}</small><h2>{tr('书架一角','From the shelf')}</h2></div><a class="more" href={link('books')}>{tr('浏览书架','All books')}<Icon name="arrow" size={17}/></a></div>:<div class="page-head"><div><small class="eyebrow">{tr('书架','Books')}</small><h1>{sections.books[i]}</h1></div><span class="page-count">{tr(books.length+' 本书',books.length+' books')}</span></div>}
-      <div class="books">{books.map(b=><a data-anchor={b.slug} href={home?link('books')+'#'+b.slug:link('journal/'+b.slug)} id={b.slug}>
+    {route==='books'&&<section class="wrap inner">
+      <div class="page-head"><h1>{sections.books[i]}</h1><span class="page-count">{tr(books.length+' 本书',books.length+' books')}</span></div>
+      <div class="books">{books.map(b=><a data-anchor={b.slug} href={canRead(b.slug)?link('journal/'+b.slug):undefined} id={b.slug||undefined}>
         <div class="volume" style={{backgroundColor:b.color}}><small>{b.author[i]}</small><strong>{b.title[i]}</strong><img alt="" width="40" src={asset('sprig.svg')}/><small>{b.year}</small></div>
-        {!home&&<div class="book-info"><h3>{b.title[i]}</h3><p>{b.note[i]}</p><span class="more">{tr('关联手记','Related entry')}<Icon name="arrow" size={16}/></span></div>}
+        <div class="book-info"><h3>{b.title[i]}</h3><p>{b.note[i]}</p>{canRead(b.slug)&&<span class="more">{tr('关联手记','Related entry')}<Icon name="arrow" size={16}/></span>}</div>
       </a>)}</div>
     </section>}
     {route==='music'&&<section class="inner wrap music">
@@ -135,7 +163,7 @@ const [lightColor,darkColor]={
   </main>
   <footer class="wrap">
     <div class="foot-main">
-      <div class="foot-brand"><a class="brand" href={root}><img class:list={{avatar}} width="26" height="29" alt="" src={asset(avatar?'avatar.webp':'sprig.svg')}/>{profile.name}</a><p>{site.footer[i]}</p></div>
+      <div class="foot-brand"><a class="brand" href={root}><img class:list={{avatar}} width="26" height="29" alt="" src={asset(avatar?'avatar.webp':'sprig.svg')}/>{profile.name}</a>{!home&&<p>{site.footer[i]}</p>}</div>
       <div class="foot-links">{navItems.filter(([r])=>r).map(([r,label])=><a href={link(r)}>{label[i]}</a>)}</div>
     </div>
     <div class="foot-base"><span>© {year} {profile.name}</span><a href={link('contact')}><Icon name="mail" size={17}/>{sections.contact[i]}</a></div>
