@@ -7,6 +7,7 @@ import Contact from '../Contact.astro'
 import { asset,sections,posts,categories,pictures,tracks,album,books,profile,site } from '../garden'
 import '../garden.css'
 import '../printer.css'
+import '../palettes.css'
 export function getStaticPaths(){
  return ['zh','en'].flatMap(lang=>[...Object.keys(sections), ...posts(lang).map(p=>'journal/'+p.slug)].map(route=>({
   params:{page:lang+(route?'/'+route:'')},props:{lang,route}
@@ -28,16 +29,22 @@ const [first,...rest]=site.title.split(' ')
 const related=post&&entries.find(p=>p.slug===post.related)
 const year=new Date().getFullYear()
 const navItems=Object.entries(sections)
+const palette=site.palette==='silver'||site.palette==='christmas'?site.palette:'garden'
+const [lightColor,darkColor]={
+  garden:['#ffffff','#10141a'],
+  silver:['#f7f9fb','#14171c'],
+  christmas:['#fcfaf4','#0d1d19']
+}[palette]
 ---
 <!DOCTYPE html>
-<html lang={tr('zh-CN','en')}>
+<html lang={tr('zh-CN','en')} data-palette={palette}>
 <head>
   <meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>{title}</title>
   <meta name="description" content={site.description[i]}/>
   <meta name="color-scheme" content="light dark"/>
-  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"/>
-  <meta name="theme-color" content="#10141a" media="(prefers-color-scheme: dark)"/>
+  <meta name="theme-color" content={lightColor} media="(prefers-color-scheme: light)"/>
+  <meta name="theme-color" content={darkColor} media="(prefers-color-scheme: dark)"/>
   <link rel="icon" href={asset('sprig.svg')}/>
   <link rel="alternate" hreflang={tr('en','zh-CN')} href={new URL(alt,Astro.site)}/>
   <script is:inline>

@@ -233,6 +233,15 @@ input[type=color].input{padding:3px;width:52px;flex:none;cursor:pointer}
 .section-card{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
 .section-card h2{margin:0 0 12px;font-size:14px;font-weight:650;letter-spacing:-.01em;display:flex;align-items:center;gap:8px;color:var(--ink)}
 .section-card h2 small{font-weight:500;color:var(--faint);font-size:12px}
+.palette-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(158px,100%),1fr));gap:8px}
+.palette-options label{display:flex;align-items:center;gap:9px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);font-size:14px;cursor:pointer}
+.palette-options label:hover{border-color:var(--line-strong)}
+.palette-options label:has(:checked){border-color:var(--accent);background:var(--accent-soft)}
+.palette-options input{margin:0;accent-color:var(--accent-fill)}
+.palette-options span{width:38px;height:20px;border-radius:6px;box-shadow:inset 0 0 0 1px #0001}
+.swatch-garden{background:linear-gradient(110deg,#fcf7eb 34%,#b9cfaa 35% 65%,#486040 66%)}
+.swatch-silver{background:linear-gradient(110deg,#9aa7b7,#fff 32%,#c8d1da 57%,#485c73 85%)}
+.swatch-christmas{background:linear-gradient(110deg,#175842 38%,#fcfaf4 39% 61%,#a02d3b 62%)}
 .track-num{width:30px;height:30px;border-radius:50%;background:var(--panel);display:grid;place-items:center;font-size:12px;font-weight:650;color:var(--sub);flex:none;margin-top:22px}
 .form-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
 

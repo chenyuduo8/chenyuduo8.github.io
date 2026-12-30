@@ -938,6 +938,8 @@ async function renderProfile() {
 
 function renderSettings() {
   const s = state.data.site
+  const palettes = [['garden', '经典花园'], ['silver', '银白金属'], ['christmas', '圣诞绿红']]
+  const palette = palettes.some(([id]) => id === s.palette) ? s.palette : 'garden'
   stage.innerHTML = `<section class="view narrow">
     <div class="view-head"><div><h1>网站设置</h1><p class="view-sub">站点标题、首页问候与页脚文案 · <span id="dataStatus" class="data-status">已保存</span></p></div></div>
     <div class="section-card">
@@ -948,6 +950,15 @@ function renderSettings() {
       <div class="field-row" style="margin-top:10px">
         <label class="field"><span>首页副标题（中文）</span><input class="input" data-p="tagline.0" value="${esc(s.tagline?.[0] || '')}"></label>
         <label class="field"><span>Hero tagline (English)</span><input class="input" data-p="tagline.1" value="${esc(s.tagline?.[1] || '')}"></label>
+      </div>
+    </div>
+    <div class="section-card">
+      <h2 id="palette-title">全站配色 <small>同时适用于浅色和深色模式</small></h2>
+      <div class="palette-options" role="radiogroup" aria-labelledby="palette-title">
+        ${palettes.map(([id, name]) => `<label>
+          <input type="radio" name="palette" data-p="palette" value="${id}" ${id === palette ? 'checked' : ''}>
+          <span class="swatch-${id}" aria-hidden="true"></span>${name}
+        </label>`).join('')}
       </div>
     </div>
     <div class="section-card">

@@ -194,8 +194,18 @@ test('gallery, books, profile and site settings persist to JSON data files',asyn
   await expect.poll(()=>JSON.parse(read('src/data/books.json'))[0].year).toBe('1854 修订')
 
   await page.click('.side-link[data-view=settings]')
+  const selectedPalette = () => JSON.parse(read('src/data/site.json')).palette
+  await expect(page.locator('[data-p="palette"]:checked')).toHaveValue(selectedPalette() || 'garden')
+  await page.getByRole('radio',{name:'经典花园'}).check()
+  await expect.poll(selectedPalette).toBe('garden')
+  await page.getByRole('radio',{name:'银白金属'}).check()
+  await expect.poll(selectedPalette).toBe('silver')
+  await page.reload()
+  await expect(page.getByRole('radio',{name:'银白金属'})).toBeChecked()
+  await page.getByRole('radio',{name:'圣诞绿红'}).check()
   await page.fill('[data-p="title"]','Elysian Garden Test')
   await expect.poll(()=>JSON.parse(read('src/data/site.json')).title).toBe('Elysian Garden Test')
+  expect(selectedPalette()).toBe('christmas')
 
   await page.click('.side-link[data-view=profile]')
   await page.fill('[data-p="name"]','Cosimo Test')

@@ -1,0 +1,74 @@
+/* Garden uses the original colors in garden.css and printer.css. */
+:root[data-palette=silver]{
+  --bg:#f7f9fb;--ink:#202a37;--sub:#566476;--soft:#e8edf2;--line:#d8dfe6;
+  --accent:#485c73;--accent-ink:#34485e;--accent-soft:#485c7317;--glass:#f7fafde8;--sky:#eef3f8;
+  --elev:0 1px 2px #1623380a,0 14px 34px -16px #1623382b;
+  --elev-soft:0 1px 2px #16233808,0 8px 22px -14px #1623381f;
+  --metal:linear-gradient(115deg,#77899e3b,#fffd 26%,#9aacc14d 54%,#fff9 76%,#8d9eb343);
+  --key-accent:#445b76;--key-edge:#273749;
+}
+:root[data-palette=silver][data-theme=dark]{
+  --bg:#14171c;--ink:#f0f4f9;--sub:#b0bdca;--soft:#20262e;--line:#343c47;
+  --accent:#c0d1e4;--accent-ink:#d8e5f4;--accent-soft:#b4cce61c;--glass:#222a35e6;--sky:#101925;
+  --elev:0 1px 2px #0006,0 16px 38px -16px #000b;
+  --elev-soft:0 1px 2px #0005,0 10px 26px -16px #0009;
+  --metal:linear-gradient(115deg,#0c15233d,#e5f1ff28 26%,#0c152335 54%,#e5f1ff24 76%,#0c15233d);
+}
+[data-palette=silver] .painting{filter:saturate(.28)}
+[data-palette=silver] .welcome em{color:var(--accent)}
+[data-palette=silver] :is(.brand,.portrait) img:not(.avatar){filter:grayscale(1)}
+[data-palette=silver][data-theme=dark] :is(.brand,.portrait) img:not(.avatar){filter:grayscale(1) brightness(2.4)}
+:root[data-palette=silver] :is(.player,.album,.shelf .books,.housing){background-image:var(--metal)}
+[data-palette=silver] :is(.album,.shelf .books){background-color:var(--soft)}
+[data-palette=silver] :is(.button,.filters button[aria-pressed=true]){
+  background-image:linear-gradient(110deg,#0001,#fff2 34%,transparent 62%,#fff2);
+}
+[data-palette=silver] .vinyl:after{background:radial-gradient(#19212b 8%,#fff 9%,#93a4b8 13%,#c8d3de 58%,#f3f6fa 60%,#74879e 65%)}
+[data-palette=silver] .mail{--surface:#e6ebf0}
+[data-palette=silver] #machine{
+  --case:#d2d9e0;--edge:#959fab;--paper:#fff;--well:#343d47;
+  --key:#f4f7fa;--face:#a5afba;--mod:#bdc7d1;--mod-face:#7e8996;--text:#232e3b;--detail:#404f60;
+}
+[data-palette=silver][data-theme=dark] .mail{--surface:#191e25}
+[data-palette=silver][data-theme=dark] #machine{
+  --case:#464f5b;--edge:#242a32;--paper:#e6ebf0;--well:#13171c;
+  --key:#596473;--face:#292f38;--mod:#39424f;--mod-face:#1a212b;--text:#f6f9fc;--detail:#e0e8f2;
+}
+
+/* Pine for reading surfaces, cranberry for small highlights. */
+:root[data-palette=christmas]{
+  --bg:#fcfaf4;--ink:#14392f;--sub:#53685f;--soft:#edf2ea;--line:#d9e1d6;
+  --accent:#175842;--accent-ink:#124734;--accent-soft:#17584215;--glass:#fffdf4dc;--sky:#faf4e7;
+  --berry:#a02d3b;--key-accent:#a02d3b;--key-edge:#681f27;
+}
+:root[data-palette=christmas][data-theme=dark]{
+  --bg:#0d1d19;--ink:#f8f4e7;--sub:#b3c7bd;--soft:#172d26;--line:#2a4138;
+  --accent:#a7d7b9;--accent-ink:#c4e7d0;--accent-soft:#95c9ac1c;--glass:#132e26e0;--sky:#071b18;
+  --berry:#ff9d98;
+}
+[data-palette=christmas] .painting{filter:hue-rotate(20deg) saturate(.68)}
+[data-palette=christmas][data-theme=dark] .painting{filter:hue-rotate(-24deg) saturate(.78)}
+[data-palette=christmas] :is(.welcome em,.eyebrow,.player [data-action=toggle]){color:var(--berry)}
+[data-palette=christmas] nav a[aria-current]:after,
+[data-palette=christmas] :is(.read-progress i,.button){background-color:var(--berry)}
+[data-palette=christmas] .vinyl:after{background:radial-gradient(#281313 8%,#ffddb1 9%,#ae3442 13%,#922433 58%,#e1b67a 60%,#a6343f 65%)}
+[data-palette=christmas] .mail{--surface:#e7ede5}
+[data-palette=christmas] #machine{
+  --case:#ccdbcf;--edge:#8b9e92;--well:#203d33;--text:#17372d;--detail:#345547;
+  --key:#fffaf0;--face:#b7b6a9;--mod:#abc5b6;--mod-face:#698c7b;
+}
+[data-palette=christmas][data-theme=dark] .mail{--surface:#11241f}
+[data-palette=christmas][data-theme=dark] #machine{
+  --case:#2a5144;--edge:#122d25;--well:#0b1f19;--text:#faf6eb;--detail:#d5e5d9;
+  --key:#3e6959;--face:#20382f;--mod:#244438;--mod-face:#13291f;
+}
+
+:is([data-palette=silver],[data-palette=christmas]) ::selection{background:color-mix(in srgb,var(--accent) 24%,transparent)}
+:is([data-palette=silver],[data-palette=christmas]) :focus-visible{outline-color:var(--accent)}
+:is([data-palette=silver],[data-palette=christmas]) .scale i{background:var(--key-accent)}
+:is([data-palette=silver],[data-palette=christmas]) .sheet :is(input,textarea){caret-color:var(--key-accent)}
+:is([data-palette=silver],[data-palette=christmas]) .sheet label:focus-within{border-color:var(--key-accent)}
+:is([data-palette=silver],[data-palette=christmas]) .sheet textarea:focus{box-shadow:-2px 0 color-mix(in srgb,var(--key-accent) 40%,transparent)}
+:is([data-palette=silver],[data-palette=christmas]) :is(.bottom .send,.keyboard .key[aria-pressed=true]){
+  background-color:var(--key-accent);--face:var(--key-edge);color:#fff;
+}
