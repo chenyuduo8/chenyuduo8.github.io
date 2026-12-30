@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Garden Studio · Elysian Garden</title>
+  <meta name="color-scheme" content="light dark"/>
+  <link rel="icon" href="/media/sprig.svg"/>
+  <link rel="stylesheet" href="/studio.css"/>
+  <script>
+    try {
+      const saved = localStorage.getItem('studio-theme')
+      document.documentElement.dataset.theme = saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+    } catch { document.documentElement.dataset.theme = 'light' }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19c0-8 4.5-13 15-14-1 10.5-6 15-14 15m-1-1c3-5 7-8.5 11-10.5"/></svg>
+        </span>
+        <strong>Garden Studio</strong>
+        <span class="brand-sub">Elysian Garden</span>
+      </div>
+      <div class="top-right">
+        <span class="conn" id="conn" title="本地服务状态"><i></i><span>连接中</span></span>
+        <button class="icon-btn" id="themeBtn" aria-label="切换明暗外观" title="切换明暗外观"></button>
+        <div class="who"><span class="who-avatar" id="whoAvatar">C</span><span id="whoName">Cosimo</span></div>
+      </div>
+    </header>
+    <div class="shell">
+      <aside class="sidebar" aria-label="管理菜单">
+        <button class="new-post" id="newPost" type="button"><span>＋ 新建文章</span><kbd>⌘N</kbd></button>
+        <nav class="side-group" id="postNav" aria-label="文章">
+          <button class="side-link" data-view="all" type="button"><span>全部文章</span><em id="countAll">0</em></button>
+          <button class="side-link" data-view="drafts" type="button"><span>草稿箱</span><em id="countDrafts">0</em></button>
+          <button class="side-link" data-view="published" type="button"><span>已发布</span><em id="countPublished">0</em></button>
+        </nav>
+        <hr/>
+        <nav class="side-group" id="manageNav" aria-label="内容管理">
+          <button class="side-link" data-view="gallery" type="button"><span>影集管理</span></button>
+          <button class="side-link" data-view="books" type="button"><span>书架管理</span></button>
+          <button class="side-link" data-view="music" type="button"><span>音乐管理</span></button>
+          <button class="side-link" data-view="profile" type="button"><span>个人资料</span></button>
+          <button class="side-link" data-view="settings" type="button"><span>网站设置</span></button>
+        </nav>
+        <div class="side-foot" id="sideStatus">正在连接本地服务…</div>
+      </aside>
+      <main class="stage" id="stage" tabindex="-1"></main>
+    </div>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="login" class="login" hidden>
+    <form class="login-card" id="loginForm">
+      <h2>Garden Studio</h2>
+      <p>请输入管理密码以继续</p>
+      <input class="input" type="password" id="loginPass" autocomplete="current-password" placeholder="管理密码" aria-label="管理密码"/>
+      <button class="btn primary" type="submit">进入</button>
+      <div class="err" id="loginErr" role="alert"></div>
+    </form>
+  </div>
+  <input type="file" id="filePicker" accept="image/*" hidden/>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

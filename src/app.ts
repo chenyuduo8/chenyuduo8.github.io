@@ -63,6 +63,8 @@ function setupGallery(){
   const target=$<HTMLImageElement>('#viewer img')!
   target.src=image.src;target.alt=image.alt
   $('#viewer span')!.textContent=image.alt
+  const counter=$('.viewer-count')
+  if(counter)counter.textContent=(picture+1)+' / '+tiles.length
   if(!dialog!.open) dialog!.showModal()
  }
  tiles.forEach((b,n)=>b.onclick=()=>show(n))
@@ -80,8 +82,16 @@ function setupGallery(){
 const audio=$<HTMLAudioElement>('#audio')!
 audio.volume=.58
 let current=0,failed=false
+function readingProgress(){
+ const bar=$('.read-progress i')
+ if(!bar)return
+ const prose=$('.prose')
+ const end=prose?prose.getBoundingClientRect().bottom+scrollY-innerHeight*.55:0
+ bar.style.transform='scaleX('+(end>0?Math.min(1,Math.max(0,scrollY/end)):0)+')'
+}
 function position(){
  document.body.classList.toggle('scrolled',scrollY>25)
+ readingProgress()
  const floating=$('aside.floating')
  if(floating)floating.hidden=audio.paused||!!($('.hero .player')&&$('.hero .player')!.getBoundingClientRect().bottom>65)
 }

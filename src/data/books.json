@@ -1,0 +1,46 @@
+[
+  {
+    "title": ["瓦尔登湖", "Walden"],
+    "author": ["亨利·戴维·梭罗", "Henry David Thoreau"],
+    "year": "1854",
+    "color": "#314a3a",
+    "slug": "walden",
+    "note": [
+      "试着在同一扇窗前坐上四季。池水结冰、融化，书中的时间也有了形状。",
+      "Spend a year at the same window. The pond freezes and thaws, and time takes on a visible shape."
+    ]
+  },
+  {
+    "title": ["看不见的城市", "Invisible Cities"],
+    "author": ["伊塔洛·卡尔维诺", "Italo Calvino"],
+    "year": "1972",
+    "color": "#84442f",
+    "slug": "sea",
+    "note": [
+      "每一座想象中的城，都像是记忆里某条街道的另一种可能。",
+      "Each imagined city is another life that a street from memory might have lived."
+    ]
+  },
+  {
+    "title": ["枕草子", "The Pillow Book"],
+    "author": ["清少纳言", "Sei Shōnagon"],
+    "year": "c. 1000",
+    "color": "#445570",
+    "slug": "bicycle",
+    "note": [
+      "如果给今天列一张清单，哪些细小的事值得写在上面？",
+      "If you made a list of today’s tiny pleasures, what would make the cut?"
+    ]
+  },
+  {
+    "title": ["沉思录", "Meditations"],
+    "author": ["马可·奥勒留", "Marcus Aurelius"],
+    "year": "c. 180",
+    "color": "#574237",
+    "slug": "garden",
+    "note": [
+      "写给自己的只言片语，经过很长的年月，成了陌生人手里的书。",
+      "A few words addressed to oneself, carried across centuries into the hands of strangers."
+    ]
+  }
+]

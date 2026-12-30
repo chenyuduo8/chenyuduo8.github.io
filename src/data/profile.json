@@ -1,0 +1,15 @@
+{
+  "name": "Cosimo",
+  "greeting": [
+    "你好，我是 Cosimo。",
+    "Hello, I’m Cosimo."
+  ],
+  "bio": [
+    "我把这里叫作 Elysian Garden。一座可以慢慢生长的花园，留给书页边的想法、路上遇见的光和反复听的曲子。",
+    "Elysian Garden is a place to let things grow. I keep thoughts from the margins of books here, along with glimpses of light on the road and music I return to."
+  ],
+  "letter": [
+    "给我写信",
+    "Write to me"
+  ]
+}
