@@ -1,6 +1,23 @@
 [
-  { "id": "sea", "name": ["松枝间的海", "Beyond the pines"] },
-  { "id": "hills", "name": ["托斯卡纳的风", "A Tuscan breeze"] },
-  { "id": "street", "name": ["京都的午后", "An afternoon in Kyoto"] },
-  { "id": "book", "name": ["窗边一页", "A page by the window"] }
+  {
+    "id": "hills",
+    "name": [
+      "托斯卡纳的风",
+      "A Tuscan breeze"
+    ]
+  },
+  {
+    "id": "street",
+    "name": [
+      "京都的午后",
+      "An afternoon in Kyoto"
+    ]
+  },
+  {
+    "id": "book",
+    "name": [
+      "窗边一页",
+      "A page by the window"
+    ]
+  }
 ]
