@@ -1,25 +1,37 @@
 [
   {
     "id": "cypresses",
-    "name": ["梵高《麦田与柏树》", "Vincent van Gogh · Wheat Field with Cypresses"],
+    "name": [
+      "梵高《麦田与柏树》",
+      "Vincent van Gogh · Wheat Field with Cypresses"
+    ],
     "x": 68,
     "y": 59
   },
   {
     "id": "water-lilies",
-    "name": ["莫奈《睡莲》", "Claude Monet · Water Lilies (Agapanthus)"],
-    "x": 32,
+    "name": [
+      "莫奈《睡莲》",
+      "Claude Monet · Water Lilies (Agapanthus)"
+    ],
+    "x": 28,
     "y": 16
   },
   {
     "id": "sunflowers",
-    "name": ["梵高《向日葵》", "Vincent van Gogh · Sunflowers"],
+    "name": [
+      "梵高《向日葵》",
+      "Vincent van Gogh · Sunflowers"
+    ],
     "x": 54,
     "y": 49
   },
   {
     "id": "pourville",
-    "name": ["莫奈《普尔维尔的低潮》", "Claude Monet · Low Tide at Pourville"],
+    "name": [
+      "莫奈《普尔维尔的低潮》",
+      "Claude Monet · Low Tide at Pourville"
+    ],
     "x": 61,
     "y": 56
   }
